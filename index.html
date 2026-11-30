@@ -31,10 +31,13 @@
       <span class="roundel" aria-hidden="true"><i></i></span>
       <span>Prakhar Chauhan</span>
     </a>
-    <div class="board" aria-live="polite">
-      <span class="b-dot"></span>
-      <span><em>Now</em> <b id="bNow">Prakhar Chauhan</b></span>
-      <span class="b-next"><em>Next</em> <b id="bNext">VIT Vellore</b></span>
+    <div class="top-r">
+      <div class="board">
+        <span class="b-dot" aria-hidden="true"></span>
+        <span aria-live="polite"><em id="bLabel">Next stop</em> <b id="bNext">VIT Vellore</b></span>
+        <span class="b-speed" aria-hidden="true"><b id="bSpeed">0</b> km/h</span>
+      </div>
+      <button class="snd" id="sndBtn" type="button" aria-pressed="false"><span class="snd-ico" aria-hidden="true"><i></i><i></i><i></i></span>Sound</button>
     </div>
   </header>
 
@@ -47,14 +50,14 @@
         <p class="eyebrow">Platform 1 · now boarding</p>
         <h1 class="name">Prakhar<br>Chauhan</h1>
         <p class="role">Software Developer, Backend &amp; AI</p>
-        <p class="lede">This train runs through my career. Every station is a role or a project, and the coloured lights on each platform are the skills I used there. Scroll to ride, or take the express.</p>
+        <p class="lede">This train runs through my career. Every station is a role or a project, and each platform's lights are the skills I used there. They switch on as you pass. Scroll to ride, or take the express.</p>
         <div class="actions">
           <button class="btn btn-sun" id="rideBtn" type="button">Ride the express</button>
           <a class="btn btn-ghost" href="mailto:prakharchauhan435@gmail.com">Email me</a>
         </div>
         <p class="toast" id="toast" role="status" aria-live="polite"></p>
       </div>
-      <p class="scroll-hint" aria-hidden="true">Scroll to depart</p>
+      <p class="scroll-hint" aria-hidden="true">Scroll, or press → to depart</p>
     </section>
 
     <section class="stop" id="s-vit">
@@ -160,7 +163,7 @@
       <div class="card">
         <p class="stop-no">Stop 8 · skills junction</p>
         <h2>Every line on the network</h2>
-        <p>Each colour you've seen on the platforms is one of these. Point at a line to light it up in the city.</p>
+        <p>Every platform light you passed is one of these. Point at a line to light it up across the city.</p>
         <ul class="lines" id="lineList"></ul>
       </div>
     </section>

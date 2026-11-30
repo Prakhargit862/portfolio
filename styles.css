@@ -34,24 +34,51 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .mark{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 16px var(--sans);text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .roundel{position:relative;width:28px;height:28px;border-radius:50%;border:5px solid var(--signal);display:grid;place-items:center}
 .roundel i{position:absolute;left:-7px;right:-7px;height:8px;background:var(--text);border-radius:2px}
-.board{display:flex;align-items:center;gap:14px;padding:9px 14px;border-radius:10px;background:rgba(10,12,22,.86);border:1px solid rgba(255,255,255,.08);font:500 13px var(--mono);color:#C9CCD1}
+.top-r{display:flex;align-items:center;gap:10px}
+.mark span:last-child{transition:opacity .4s}
+body.at-hero .mark span:last-child{opacity:0}
+.board{white-space:nowrap;display:flex;align-items:center;gap:14px;padding:9px 14px;border-radius:10px;background:rgba(10,12,22,.86);border:1px solid rgba(255,255,255,.08);font:500 13px var(--mono);color:#C9CCD1}
 .board em{font-style:normal;color:#7D828A;margin-right:4px}
 .board b{font-weight:600;color:var(--sun);display:inline-block}
 .board b.flip{animation:flip .45s ease}
 @keyframes flip{0%{transform:rotateX(90deg);opacity:0}100%{transform:none;opacity:1}}
+.b-speed{color:#9AA0AA}
+.b-speed b{display:inline-block;min-width:3ch;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+.snd{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:10px;background:rgba(10,12,22,.86);border:1px solid rgba(255,255,255,.08);font:600 13px var(--mono);color:#C9CCD1;cursor:pointer}
+.snd:hover{border-color:rgba(255,255,255,.25)}
+.snd-ico{display:inline-flex;align-items:flex-end;gap:2px;height:12px}
+.snd-ico i{width:3px;height:4px;border-radius:1px;background:currentColor}
+.snd[aria-pressed="true"]{color:var(--sun)}
+.snd[aria-pressed="true"] .snd-ico i{animation:eq .9s ease-in-out infinite}
+.snd[aria-pressed="true"] .snd-ico i:nth-child(2){animation-delay:.2s}
+.snd[aria-pressed="true"] .snd-ico i:nth-child(3){animation-delay:.4s}
+@keyframes eq{50%{height:12px}}
 .b-dot{width:8px;height:8px;border-radius:50%;background:var(--sun);animation:blink 1.2s steps(1) infinite}
 @keyframes blink{50%{opacity:.2}}
 
 /* route strip */
-.route{position:fixed;z-index:30;left:50%;bottom:18px;transform:translateX(-50%);width:min(720px, calc(100% - 2 * var(--gutter)));height:44px;padding:0 22px;border-radius:999px;background:rgba(10,12,22,.82);border:1px solid rgba(255,255,255,.08)}
-.route .rail{position:absolute;left:22px;right:22px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:rgba(255,255,255,.18)}
-.route .done{position:absolute;left:22px;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:var(--signal);width:0}
-.route a{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--night);border:3px solid rgba(255,255,255,.55);transition:background .3s,border-color .3s,transform .2s}
+.route{position:fixed;z-index:30;left:50%;bottom:18px;transform:translateX(-50%);width:min(720px, calc(100% - 2 * var(--gutter)));height:58px;padding:0 22px;border-radius:999px;background:rgba(10,12,22,.82);border:1px solid rgba(255,255,255,.08)}
+.route svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.route path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:4}
+.route .rail{stroke:rgba(255,255,255,.2)}
+.route .done{stroke:var(--signal);stroke-dasharray:0 1;filter:drop-shadow(0 0 4px rgba(255,106,43,.7))}
+.route a{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--night);border:3px solid rgba(255,255,255,.55);transition:background .3s,border-color .3s,transform .2s}
 .route a:hover{transform:scale(1.3)}
 .route a.on{background:var(--signal);border-color:#fff}
 .route a span{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12px var(--sans);color:var(--text);background:rgba(10,12,22,.9);padding:3px 8px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .2s}
 .route a:hover span,.route a:focus-visible span{opacity:1}
-.route .tr{position:absolute;top:50%;width:26px;height:12px;margin:-6px 0 0 -13px;border-radius:6px;background:#fff;box-shadow:0 0 12px rgba(255,181,71,.8)}
+.route .tr{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,181,71,.35),0 0 16px rgba(255,181,71,.9);pointer-events:none;will-change:transform}
+
+/* arriving at a stop: the card for that stop comes forward */
+.js .stop:not(.hero) .card{transition:opacity .6s ease, transform .7s cubic-bezier(.2,.7,.2,1)}
+.js .stop:not(.hero):not(.here) .card{opacity:.3;transform:translateY(18px) scale(.985)}
+.js .stop.here:not(.hero) .card > *{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.js .stop.here .card > :nth-child(2){animation-delay:.06s}
+.js .stop.here .card > :nth-child(3){animation-delay:.12s}
+.js .stop.here .card > :nth-child(4){animation-delay:.18s}
+.js .stop.here .card > :nth-child(5){animation-delay:.24s}
+.js .stop.here .card > :nth-child(n+6){animation-delay:.3s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
 
 /* stops */
 .stop{min-height:115vh;min-height:115svh;display:flex;align-items:center;padding:110px var(--gutter) 110px}
@@ -106,7 +133,9 @@ body.no-gl #scene{display:none}
 @media (max-width: 760px){
   body::before{background:linear-gradient(0deg,rgba(9,11,26,.7) 0%,rgba(9,11,26,0) 55%)}
   body{font-size:16px}
-  .b-next{display:none}
+  .b-speed{display:none}
+  .snd{height:34px;padding:0 11px;font-size:12px}
+  .top-r{gap:8px}
   .board{padding:7px 10px;font-size:12px}
   .mark span:last-child{display:none}
   .stop{align-items:flex-end;padding:90px 14px 84px;min-height:120vh}
@@ -114,7 +143,7 @@ body.no-gl #scene{display:none}
   .stop.hero{align-items:flex-end;min-height:100vh;min-height:100svh;padding-bottom:70px}
   .card-hero h1{font-size:clamp(44px,13vw,60px)}
   .card-hero .lede{font-size:15px;line-height:1.5;margin-bottom:16px}
-  .route{bottom:12px;height:38px}
+  .route{bottom:12px;height:48px}
   .scroll-hint{display:none}
 }
 @media (prefers-reduced-motion: reduce){
