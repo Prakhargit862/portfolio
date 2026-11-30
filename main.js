@@ -1,335 +1,470 @@
 // Prakhar Chauhan · portfolio
-// A career drawn as a metro map. The black line is the journey; coloured lines
-// are skills crossing it. Scrolling drives the train. No dependencies.
-(() => {
-  'use strict';
+// A 3D metro ride through a city at dusk. Scrolling drives the train; every
+// station is a role or project, and the light beams on each platform are skills.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const NS = 'http://www.w3.org/2000/svg';
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const smooth = t => t * t * (3 - 2 * t);
-  const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const el = (tag, attrs, parent) => {
-    const e = document.createElementNS(NS, tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
-    if (parent) parent.appendChild(e);
-    return e;
-  };
-  const d = pts => 'M' + pts.map(p => p.join(',')).join(' L');
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mobile = window.matchMedia('(max-width: 760px)').matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => t * t * (3 - 2 * t);
+const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  /* =========================================================
-     Network data
-     ========================================================= */
-  const LINES = [
-    { id: 'edu', name: 'Education', color: '#2D5BD7', pts: [[140, 190], [140, 450], [140, 700]],
-      stops: [{ at: [140, 190], label: 'IIT Madras', sub: 'B.Sc, in progress' }, { at: [140, 700], label: 'AI-900 certified' }],
-      guide: 'VIT Vellore, IIT Madras, Microsoft Azure AI Fundamentals' },
-    { id: 'ml', name: 'Machine learning', color: '#00A19A', pts: [[380, 230], [380, 450], [380, 690]],
-      stops: [{ at: [380, 230], label: 'Scikit-learn' }, { at: [380, 690], label: 'Pandas' }],
-      guide: 'Scikit-learn, Pandas, cross-validation, model tuning' },
-    { id: 'writing', name: 'Analysis & writing', color: '#D6457E', pts: [[650, 250], [650, 450], [830, 630], [830, 790]],
-      stops: [{ at: [650, 250], label: 'KPI reports' }, { at: [830, 790], label: 'Technical docs' }],
-      guide: 'Multi-source reports, KPI tracking, technical documentation' },
-    { id: 'integrations', name: 'Integrations', color: '#E8A200', pts: [[820, 230], [1040, 450], [1260, 670]],
-      stops: [{ at: [820, 230], label: 'Zoho CRM API' }, { at: [930, 340], label: 'Canvas LMS' }, { at: [1150, 560], label: 'Vapi' }, { at: [1260, 670], label: 'n8n' }],
-      guide: 'Zoho CRM API, Canvas LMS, Vapi, n8n, webhooks, email and SMS' },
-    { id: 'backend', name: 'Backend', color: '#E2412C', pts: [[1040, 170], [1040, 450], [1040, 740]],
-      stops: [{ at: [1040, 170], label: 'Python' }, { at: [1040, 300], label: 'FastAPI' }, { at: [1040, 600], label: 'REST · OAuth 2.0' }, { at: [1040, 740], label: 'APScheduler' }],
-      guide: 'Python, FastAPI, REST APIs, OAuth 2.0, background jobs, JavaScript, Java, C' },
-    { id: 'ai', name: 'AI agents', color: '#7A4FD8', pts: [[1280, 150], [1280, 300], [1280, 620]],
-      stops: [{ at: [1280, 150], label: 'LangChain' }, { at: [1280, 470], label: 'LangGraph' }, { at: [1280, 620], label: 'LLM workflows' }],
-      guide: 'LangChain, LangGraph, LLM workflows, stateful agents' },
-    { id: 'data', name: 'Data & SQL', color: '#3D9A3F', pts: [[1460, 230], [1460, 450], [1460, 680]],
-      stops: [{ at: [1460, 230], label: 'SQL · CTEs' }, { at: [1460, 680], label: 'Window functions' }],
-      guide: 'SQL, SQLite, CTEs, window functions, schema design' },
-    { id: 'tools', name: 'Toolkit', color: '#8A8F96', pts: [[1700, 250], [1700, 450], [1700, 660]],
-      stops: [{ at: [1700, 250], label: 'Git' }, { at: [1700, 340], label: 'Postman' }, { at: [1700, 560], label: 'Linux' }, { at: [1700, 660], label: 'Testing' }],
-      guide: 'Git, Linux, Postman, testing and debugging, SDLC' },
-  ];
-  const LID = Object.fromEntries(LINES.map(l => [l.id, l]));
+/* =========================================================
+   Content
+   ========================================================= */
+const LINES = {
+  edu: { name: 'Education', color: '#4C7BFF', guide: 'VIT Vellore, IIT Madras, Azure AI (AI-900)' },
+  ml: { name: 'Machine learning', color: '#18C9B8', guide: 'Scikit-learn, Pandas, cross-validation, tuning' },
+  writing: { name: 'Analysis & writing', color: '#FF5C9A', guide: 'Multi-source reports, KPIs, technical docs' },
+  integrations: { name: 'Integrations', color: '#FFC233', guide: 'Zoho CRM API, Canvas LMS, Vapi, n8n, webhooks' },
+  backend: { name: 'Backend', color: '#FF4A2E', guide: 'Python, FastAPI, REST, OAuth 2.0, background jobs' },
+  ai: { name: 'AI agents', color: '#A774FF', guide: 'LangChain, LangGraph, LLM workflows' },
+  data: { name: 'Data & SQL', color: '#57D364', guide: 'SQL, SQLite, CTEs, window functions, schema design' },
+  tools: { name: 'Toolkit', color: '#C7CCD6', guide: 'Git, Linux, Postman, testing and debugging' },
+};
+const STATIONS = [
+  { id: 'hero', name: 'Prakhar Chauhan', sub: 'Software Developer, Backend & AI', lines: [] },
+  { id: 's-vit', name: 'VIT Vellore', sub: 'B.Tech CSE · 2026', lines: ['edu'] },
+  { id: 's-krutanic', name: 'Krutanic', sub: 'ML Intern · 2024', lines: ['ml'] },
+  { id: 's-allrounder', name: 'Allrounder.ai', sub: 'Data Researcher · 2025', lines: ['writing'] },
+  { id: 's-maticlane', name: 'Maticlane', sub: 'Technical Writer · 2026', lines: ['writing'] },
+  { id: 's-edmo', name: 'Edmo', sub: 'AI & Backend · 2026 to now', lines: ['backend', 'integrations', 'ai'] },
+  { id: 's-agent', name: 'AI PM Agent', sub: 'Project', lines: ['ai'] },
+  { id: 's-etl', name: 'ETL Pipeline', sub: 'Project', lines: ['data'] },
+  { id: 's-skills', name: 'Skills Junction', sub: 'All lines', lines: Object.keys(LINES) },
+  { id: 'contact', name: 'Your Team', sub: 'Terminus', lines: ['tools'] },
+];
+const LAST = STATIONS.length - 1;
 
-  // The journey (career line), with corner points for 45° routing
-  const CPTS = [[50, 450], [140, 450], [380, 450], [620, 450], [800, 630], [860, 630], [1040, 450], [1130, 450], [1280, 300], [1310, 300], [1460, 450], [1700, 450]];
-  const STATIONS = [
-    { id: 'vit', pi: 1, name: 'VIT Vellore', sub: 'B.Tech CSE', lab: [160, 496, 'start'], panel: 's-vit', ichange: ['edu'] },
-    { id: 'krutanic', pi: 2, name: 'Krutanic', sub: '2024', lab: [400, 496, 'start'], panel: 's-krutanic', ichange: ['ml'] },
-    { id: 'allrounder', pi: 3, name: 'Allrounder.ai', sub: '2025', lab: [604, 404, 'end'], panel: 's-allrounder', ichange: ['writing'], twin: [650, 450] },
-    { id: 'maticlane', pi: 4, name: 'Maticlane', sub: '2026', lab: [782, 676, 'end'], panel: 's-maticlane', ichange: ['writing'], twin: [830, 630] },
-    { id: 'edmo', pi: 6, name: 'Edmo', sub: '2026 → now', lab: [1058, 392, 'start'], panel: 's-edmo', ichange: ['backend', 'integrations'], big: true },
-    { id: 'agent', pi: 8, name: 'AI PM agent', sub: 'project', lab: [1262, 252, 'end'], panel: 's-agent', ichange: ['ai'] },
-    { id: 'etl', pi: 10, name: 'ETL pipeline', sub: 'project', lab: [1480, 496, 'start'], panel: 's-etl', ichange: ['data'] },
-    { id: 'term', pi: 11, name: 'Your team', sub: 'next stop', lab: [1722, 440, 'start'], panel: 'contact', ichange: ['tools'], terminus: true },
-  ];
-  const WORLD = { w: 1880, h: 720, cx: 930, cy: 470 };
+// badges + line list (HTML, works with or without WebGL)
+document.querySelectorAll('.badges').forEach(b => {
+  b.innerHTML = (b.dataset.lines || '').split(' ').filter(Boolean)
+    .map(id => `<span class="badge"><i style="background:${LINES[id].color};color:${LINES[id].color}"></i>${LINES[id].name.replace('&', '&amp;')}</span>`).join('');
+});
+const lineList = document.getElementById('lineList');
+Object.entries(LINES).forEach(([id, l]) => {
+  const li = document.createElement('li');
+  li.tabIndex = 0; li.dataset.line = id;
+  li.innerHTML = `<span class="bar" style="background:${l.color};box-shadow:0 0 12px ${l.color}"></span><div><b>${l.name.replace('&', '&amp;')}</b><span>${l.guide}</span></div>`;
+  lineList.appendChild(li);
+});
 
-  /* =========================================================
-     Build the map
-     ========================================================= */
-  const svg = document.getElementById('map');
-  const gLines = svg.querySelector('#lines');
-  const gCareer = svg.querySelector('#career');
-  const gTrains = svg.querySelector('#trains');
-  const gStops = svg.querySelector('#stops');
-  const gLabels = svg.querySelector('#labels');
-  const train = svg.querySelector('#train');
+// route strip
+const route = document.getElementById('route');
+route.innerHTML = '<span class="rail"></span><span class="done" id="rDone"></span>';
+const rDots = STATIONS.map((s, i) => {
+  const a = document.createElement('a');
+  a.href = '#' + s.id; a.style.left = `calc(22px + (100% - 44px) * ${i / LAST})`;
+  a.innerHTML = `<span>${s.name}</span>`; a.setAttribute('aria-label', s.name);
+  route.appendChild(a); return a;
+});
+const rTrain = document.createElement('span'); rTrain.className = 'tr'; route.appendChild(rTrain);
+const rDone = document.getElementById('rDone');
+const bNow = document.getElementById('bNow'), bNext = document.getElementById('bNext');
 
-  function polyLen(pts) {
-    const segs = []; let L = 0;
-    for (let i = 1; i < pts.length; i++) {
-      const s = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-      segs.push(s); L += s;
+/* =========================================================
+   Scroll -> journey progress (0 .. LAST), with a dwell at each stop
+   ========================================================= */
+const sections = STATIONS.map(s => document.getElementById(s.id));
+function scrollProgress() {
+  const mid = innerHeight * 0.5;
+  const anchors = sections.map(sec => { const r = sec.getBoundingClientRect(); return r.top + Math.min(r.height / 2, innerHeight * 0.45); });
+  if (mid <= anchors[0]) return 0;
+  for (let i = 0; i < anchors.length - 1; i++) {
+    if (mid < anchors[i + 1]) {
+      const f = (mid - anchors[i]) / (anchors[i + 1] - anchors[i]);
+      return i + smooth(clamp((f - 0.18) / 0.64, 0, 1));
     }
-    return { segs, L };
   }
-  function pointAt(pts, meta, dist) {
-    let r = clamp(dist, 0, meta.L);
-    for (let i = 0; i < meta.segs.length; i++) {
-      if (r <= meta.segs[i] || i === meta.segs.length - 1) {
-        const k = meta.segs[i] ? r / meta.segs[i] : 0;
-        const a = pts[i], b = pts[i + 1];
-        return { x: lerp(a[0], b[0], k), y: lerp(a[1], b[1], k), ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+  return LAST;
+}
+
+let lastNear = -1;
+function updateHud(p) {
+  const near = Math.round(p);
+  if (near !== lastNear) {
+    lastNear = near;
+    bNow.textContent = STATIONS[near].name;
+    bNext.textContent = near < LAST ? STATIONS[near + 1].name : 'End of the line';
+    [bNow, bNext].forEach(b => { b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); });
+    rDots.forEach((d, i) => d.classList.toggle('on', i <= near));
+  }
+  const f = p / LAST;
+  rTrain.style.left = `calc(22px + (100% - 44px) * ${f.toFixed(4)})`;
+  rDone.style.width = `calc((100% - 44px) * ${f.toFixed(4)})`;
+}
+
+/* ---- express ride ---- */
+const rideBtn = document.getElementById('rideBtn');
+const toast = document.getElementById('toast');
+let ride = null;
+rideBtn.addEventListener('click', () => {
+  if (ride) return;
+  ride = { t0: performance.now(), dur: reduced ? 1 : 18000 };
+  rideBtn.disabled = true; toast.textContent = '';
+});
+function rideTarget(now) {
+  if (!ride) return null;
+  const k = clamp((now - ride.t0) / ride.dur, 0, 1);
+  if (k >= 1) { ride = null; rideBtn.disabled = false; toast.textContent = 'Arrived at the terminus: your team.'; return LAST; }
+  return easeInOut(k) * LAST;
+}
+
+/* =========================================================
+   3D scene
+   ========================================================= */
+const canvas = document.getElementById('scene');
+const loader = document.getElementById('loader');
+setTimeout(() => loader.classList.add('done'), 7000);
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
+} catch (e) {
+  renderer = null;
+}
+
+if (!renderer) {
+  // No WebGL: the page still reads as a journey, just without the 3D world
+  document.body.classList.add('no-gl');
+  loader.classList.add('done');
+  const tick = () => { const p = rideTarget(performance.now()) ?? scrollProgress(); updateHud(p); requestAnimationFrame(tick); };
+  tick();
+} else {
+  await document.fonts.ready.catch(() => {});
+  build();
+}
+
+function build() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.3 : 1.75));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x2c2546, mobile ? 0.0062 : 0.0052);
+  const camera = new THREE.PerspectiveCamera(mobile ? 62 : 48, innerWidth / innerHeight, 0.5, 2600);
+
+  // ---- sky, sun and stars
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color('#0d1230') }, mid: { value: new THREE.Color('#4a2f6e') }, low: { value: new THREE.Color('#ff8a5b') } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 low; varying vec3 vP; void main(){ float h = vP.y; vec3 c = mix(low, mid, smoothstep(-0.02, 0.22, h)); c = mix(c, top, smoothstep(0.18, 0.75, h)); gl_FragColor = vec4(c,1.0); }',
+  }));
+  scene.add(sky);
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(70, 48), new THREE.MeshBasicMaterial({ color: '#ffc58a', fog: false }));
+  sun.position.set(1700, 70, 120); sun.lookAt(0, 70, 0); scene.add(sun);
+  {
+    const n = mobile ? 350 : 800, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const th = rnd() * Math.PI * 2, ph = 0.25 + rnd() * 1.1, r = 1400;
+      pos.set([Math.cos(th) * Math.cos(ph) * r, Math.sin(ph) * r, Math.sin(th) * Math.cos(ph) * r], i * 3);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.8 })));
+  }
+
+  // ---- light
+  scene.add(new THREE.HemisphereLight('#7d7fd6', '#2a1f2e', 1.1));
+  const sunLight = new THREE.DirectionalLight('#ffb48a', 1.6);
+  sunLight.position.set(400, 120, 60); scene.add(sunLight);
+
+  // ---- ground and glowing street grid
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: '#15162a', roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+  const grid = new THREE.GridHelper(2000, 100, '#ff9c5a', '#ff9c5a');
+  grid.material.transparent = true; grid.material.opacity = 0.09; grid.position.set(330, 0.05, 0); scene.add(grid);
+
+  // ---- the track
+  const DECK = 7;
+  const curve = new THREE.CatmullRomCurve3([
+    [-60, 0], [10, -6], [80, 6], [150, -16], [215, 2], [280, 24], [345, 12], [410, -18], [470, -30], [535, -10], [600, 18], [665, 26], [735, 8], [800, 0], [860, -4],
+  ].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  const LEN = curve.getLength();
+  const SAMP = 1100;
+  const up = new THREE.Vector3(0, 1, 0);
+  const samples = [], sides = [];
+  for (let i = 0; i <= SAMP; i++) {
+    const u = i / SAMP;
+    const p = curve.getPointAt(u), t = curve.getTangentAt(u);
+    samples.push(p); sides.push(new THREE.Vector3().crossVectors(t, up).normalize());
+  }
+  // a beam that follows the curve: offset sideways, width, height, top height
+  function beam(off, w, h, yTop) {
+    const pos = [], idx = [];
+    const corners = (i) => {
+      const c = samples[i], s = sides[i];
+      const tl = c.clone().addScaledVector(s, off - w / 2).setY(yTop);
+      const tr = c.clone().addScaledVector(s, off + w / 2).setY(yTop);
+      return [tl, tr, tl.clone().setY(yTop - h), tr.clone().setY(yTop - h)];
+    };
+    const faces = [[0, 1], [1, 3], [3, 2], [2, 0]];
+    faces.forEach(([a, b]) => {
+      const base = pos.length / 3;
+      for (let i = 0; i <= SAMP; i++) {
+        const cs = corners(i);
+        pos.push(cs[a].x, cs[a].y, cs[a].z, cs[b].x, cs[b].y, cs[b].z);
+        if (i < SAMP) {
+          const k = base + i * 2;
+          idx.push(k, k + 1, k + 3, k, k + 3, k + 2);
+        }
       }
-      r -= meta.segs[i];
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  }
+  const concrete = new THREE.MeshStandardMaterial({ color: '#8a8aa0', roughness: 0.85, side: THREE.DoubleSide });
+  const steel = new THREE.MeshStandardMaterial({ color: '#d6d8e0', metalness: 0.8, roughness: 0.3, side: THREE.DoubleSide });
+  scene.add(new THREE.Mesh(beam(0, 6.6, 1.3, DECK), concrete));
+  scene.add(new THREE.Mesh(beam(-1.25, 0.28, 0.32, DECK + 0.32), steel));
+  scene.add(new THREE.Mesh(beam(1.25, 0.28, 0.32, DECK + 0.32), steel));
+  const edgeMat = new THREE.MeshBasicMaterial({ color: '#ffb36b' });
+  scene.add(new THREE.Mesh(beam(-3.35, 0.14, 0.14, DECK + 0.05), edgeMat));
+  scene.add(new THREE.Mesh(beam(3.35, 0.14, 0.14, DECK + 0.05), edgeMat));
+  {
+    const n = Math.floor(LEN / 14);
+    const pillars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.75, 1.05, DECK - 1.3, 10), concrete, n);
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < n; i++) {
+      const p = curve.getPointAt((i + 0.5) / n);
+      m.makeTranslation(p.x, (DECK - 1.3) / 2, p.z); pillars.setMatrixAt(i, m);
     }
+    scene.add(pillars);
   }
 
-  // skill lines
-  const lineEls = {};
-  LINES.forEach((l, i) => {
-    l.meta = polyLen(l.pts);
-    const g = el('g', { class: 'lgroup', 'data-line': l.id }, gLines);
-    const p = el('path', { d: d(l.pts), class: 'sline draw', stroke: l.color, style: `--len:${l.meta.L.toFixed(0)};transition-delay:${(0.5 + i * 0.12).toFixed(2)}s` }, g);
-    const hit = el('path', { d: d(l.pts), fill: 'none', stroke: 'transparent', 'stroke-width': 30, style: 'cursor:pointer' }, g);
-    hit.addEventListener('mouseenter', () => highlight(l.id));
-    hit.addEventListener('mouseleave', () => highlight(null));
-    lineEls[l.id] = p;
-    // stops: ticks + labels
-    const sg = el('g', { class: 'sgroup', 'data-line': l.id }, gLabels);
-    l.stops.forEach(s => {
-      const isEnd = (s.at[0] === l.pts[0][0] && s.at[1] === l.pts[0][1]) || (s.at[0] === l.pts[l.pts.length - 1][0] && s.at[1] === l.pts[l.pts.length - 1][1]);
-      const diag = l.id === 'integrations';
-      const [x, y] = s.at;
-      if (diag) el('line', { x1: x, y1: y, x2: x + 10, y2: y - 10, class: 'tick', stroke: l.color }, sg);
-      else if (isEnd) el('line', { x1: x - 11, y1: y, x2: x + 11, y2: y, class: 'tick', stroke: l.color, 'stroke-width': 6 }, sg);
-      else el('line', { x1: x, y1: y, x2: x + 13, y2: y, class: 'tick', stroke: l.color }, sg);
-      const t = el('text', { x: x + (diag ? 16 : 20), y: y + (diag ? -6 : 5), class: 'slab' }, sg); t.textContent = s.label;
-      if (s.sub) { const st = el('text', { x: x + 20, y: y + 24, class: 'lab-sub' }, sg); st.textContent = s.sub; }
-    });
-  });
+  // station positions along the line
+  const U = STATIONS.map((_, i) => 0.07 + (i / LAST) * 0.86);
+  const frameAt = u => {
+    const p = curve.getPointAt(u), t = curve.getTangentAt(u);
+    return { p, t, s: new THREE.Vector3().crossVectors(t, up).normalize() };
+  };
 
-  // career line + travelled trail
-  const cMeta = polyLen(CPTS);
-  el('path', { d: d(CPTS), class: 'cline draw', style: `--len:${cMeta.L.toFixed(0)}` }, gCareer);
-  const trail = el('path', { d: d(CPTS), class: 'ctrail', 'stroke-dasharray': `0 ${cMeta.L + 10}` }, gCareer);
-
-  // distance along the career line to each corner point
-  const cum = [0];
-  for (let i = 0; i < cMeta.segs.length; i++) cum.push(cum[i] + cMeta.segs[i]);
-
-  // stations
-  const stEls = {};
-  STATIONS.forEach(s => {
-    const [x, y] = CPTS[s.pi];
-    const g = el('g', { class: 'st', 'data-id': s.id }, gStops);
-    if (s.twin) {
-      const [tx, ty] = s.twin;
-      el('rect', { class: 'ibar', x: Math.min(x, tx) - 6, y: y - 8, width: Math.abs(tx - x) + 12, height: 16, rx: 8 }, g);
-      el('circle', { class: 'ichange', cx: tx, cy: ty, r: 12 }, g);
+  // ---- city: instanced towers with lit windows, kept clear of the line
+  function windowTexture() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+    const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, 128, 512);
+    for (let r = 0; r < 64; r++) for (let q = 0; q < 16; q++) {
+      const lit = rnd();
+      if (lit > 0.6) { x.fillStyle = lit > 0.95 ? '#cfe3ff' : `hsl(${30 + rnd() * 15},85%,${50 + rnd() * 22}%)`; x.fillRect(q * 8 + 2, r * 8 + 2, 4, 4); }
     }
-    if (s.terminus) el('rect', { class: 'terminus', x: x - 5, y: y - 22, width: 10, height: 44, rx: 3 }, g);
-    const c = el('circle', { class: 'station', cx: x, cy: y, r: s.big ? 17 : 13 }, g);
-    const [lx, ly, anchor] = s.lab;
-    const t = el('text', { x: lx, y: ly, class: 'lab' + (s.big ? ' big' : ''), 'text-anchor': anchor }, gLabels); t.textContent = s.name;
-    const st = el('text', { x: lx, y: ly + 22, class: 'lab-sub', 'text-anchor': anchor }, gLabels); st.textContent = s.sub;
-    const hit = el('circle', { class: 'hit', cx: x, cy: y, r: 30 }, g);
-    hit.addEventListener('click', () => { const p = document.getElementById(s.panel); if (p) p.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); });
-    hit.addEventListener('mouseenter', () => highlight(s.ichange[0]));
-    hit.addEventListener('mouseleave', () => highlight(null));
-    stEls[s.id] = c;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  }
+  {
+    const trackPts = []; for (let i = 0; i <= 260; i++) trackPts.push(curve.getPointAt(i / 260));
+    const stationPts = U.map(u => curve.getPointAt(u));
+    const count = mobile ? 380 : 900;
+    const mat = new THREE.MeshStandardMaterial({ color: '#232842', roughness: 0.8, emissive: '#ffd59a', emissiveIntensity: 0.8, emissiveMap: windowTexture() });
+    const geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, 0.5, 0);
+    const towers = new THREE.InstancedMesh(geo, mat, count);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+    let placed = 0, tries = 0;
+    while (placed < count && tries < count * 20) {
+      tries++;
+      const x = -140 + rnd() * 1100, z = -260 + rnd() * 520;
+      let dmin = Infinity;
+      for (const tp of trackPts) { const dd = (tp.x - x) ** 2 + (tp.z - z) ** 2; if (dd < dmin) dmin = dd; }
+      dmin = Math.sqrt(dmin);
+      if (dmin < 26) continue;
+      if (stationPts.some(sp => Math.hypot(sp.x - x, sp.z - z) < 40)) continue;
+      const far = clamp((dmin - 26) / 140, 0, 1);
+      const w = 6 + rnd() * 10, dpt = 6 + rnd() * 10, h = 6 + rnd() * 14 + far * (10 + rnd() * 70);
+      ps.set(x, 0, z); q.setFromAxisAngle(up, (rnd() - 0.5) * 0.3); sc.set(w, h, dpt);
+      m.compose(ps, q, sc); towers.setMatrixAt(placed++, m);
+    }
+    towers.count = placed;
+    scene.add(towers);
+  }
+
+  // ---- street traffic: little head and tail lights moving along the grid
+  const cars = [];
+  const carMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.5, 2.2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), mobile ? 60 : 160);
+  for (let i = 0; i < carMesh.count; i++) {
+    const alongX = rnd() > 0.5, lane = (Math.floor(rnd() * 26) - 13) * 20 + (rnd() > 0.5 ? 1.5 : -1.5);
+    cars.push({ alongX, lane: alongX ? lane : lane + 330, off: rnd() * 1000, speed: (12 + rnd() * 18) * (rnd() > 0.5 ? 1 : -1) });
+    carMesh.setColorAt(i, new THREE.Color(rnd() > 0.5 ? '#fff3d6' : '#ff3b30'));
+  }
+  scene.add(carMesh);
+
+  // ---- train: three carriages with lit windows
+  const train = [];
+  const bodyGeo = new RoundedBoxGeometry(3.2, 3, 9.4, 3, 0.7);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: '#eef0f4', metalness: 0.15, roughness: 0.45, emissive: '#8a90a8', emissiveIntensity: 0.32 });
+  const winMat = new THREE.MeshBasicMaterial({ color: '#f0c27e' });
+  const stripeMat = new THREE.MeshBasicMaterial({ color: '#ff6a2b' });
+  const lampMat = new THREE.MeshBasicMaterial({ color: '#fff6dc' });
+  for (let k = 0; k < 3; k++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(bodyGeo, bodyMat));
+    const win = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.9, 8), winMat); win.position.y = 0.45; g.add(win);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.28, 9.2), stripeMat); stripe.position.y = -0.55; g.add(stripe);
+    if (k === 0) {
+      [-0.95, 0.95].forEach(x => { const l = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8), lampMat); l.position.set(x, -0.6, 4.72); g.add(l); });
+      const wind = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.1, 0.1), new THREE.MeshBasicMaterial({ color: '#1a2140' })); wind.position.set(0, 0.55, 4.7); g.add(wind);
+      const head = new THREE.PointLight('#ffe9c4', 14, 40, 1.6); head.position.set(0, -0.5, 13); g.add(head);
+    }
+    scene.add(g); train.push(g);
+  }
+  const CAR_GAP = 10 / LEN;
+
+  // ---- stations: platform, canopy, sign, lamps and one light beam per skill
+  function signTexture(st) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 300;
+    const x = c.getContext('2d');
+    x.fillStyle = '#f6f6f2'; x.beginPath(); x.roundRect(6, 6, 1012, 288, 26); x.fill();
+    x.lineWidth = 10; x.strokeStyle = '#16181d'; x.stroke();
+    x.lineWidth = 26; x.strokeStyle = '#ff6a2b'; x.beginPath(); x.arc(130, 150, 70, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#16181d'; x.fillRect(38, 132, 184, 36);
+    let size = 100; x.font = `900 ${size}px Overpass, Arial, sans-serif`;
+    while (x.measureText(st.name).width > 740 && size > 50) { size -= 4; x.font = `900 ${size}px Overpass, Arial, sans-serif`; }
+    x.fillText(st.name, 250, 140);
+    x.fillStyle = '#5b606a'; x.font = '500 40px "Overpass Mono", monospace'; x.fillText(st.sub, 252, 200);
+    let px = 252;
+    st.lines.slice(0, 6).forEach(id => { x.fillStyle = LINES[id].color; x.beginPath(); x.roundRect(px, 228, 92, 28, 14); x.fill(); px += 104; });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  }
+  const platMat = new THREE.MeshStandardMaterial({ color: '#b9b7c4', roughness: 0.7 });
+  const edgeYellow = new THREE.MeshBasicMaterial({ color: '#ffd23f' });
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#2b2f45', roughness: 0.6, metalness: 0.4 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#9fb4ff', roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.25 });
+  const lampBulb = new THREE.MeshBasicMaterial({ color: '#ffe6b8' });
+  const beamGeo = new THREE.CylinderGeometry(0.45, 0.45, 90, 12, 1, true);
+  const beams = [];
+  STATIONS.forEach((st, i) => {
+    const { p, t, s } = frameAt(U[i]);
+    const g = new THREE.Group();
+    g.position.copy(p).addScaledVector(s, 7.6);
+    g.lookAt(g.position.clone().add(t));
+    // local +x points back towards the track
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.4, 30), platMat); plat.position.y = DECK + 0.1; g.add(plat);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 30), edgeYellow); edge.position.set(2.9, DECK + 0.83, 0); g.add(edge);
+    [-11, 0, 11].forEach(z => { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, DECK - 0.6, 10), concrete); pl.position.set(0, (DECK - 0.6) / 2, z); g.add(pl); });
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.35, 26), darkMat); roof.position.set(0.2, DECK + 7.6, 0); roof.rotation.z = -0.06; g.add(roof);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.1, 5.4, 24), glassMat); glass.position.set(-3, DECK + 3.6, 0); g.add(glass);
+    [-11, -3.7, 3.7, 11].forEach(z => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 6.8, 8), darkMat); post.position.set(-2.6, DECK + 4.2, z); g.add(post); });
+    [-9, -3, 3, 9].forEach(z => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), lampBulb); b.position.set(1.2, DECK + 7.15, z); g.add(b); });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(10.2, 3), new THREE.MeshBasicMaterial({ map: signTexture(st), color: '#d8d8d8' }));
+    sign.rotation.y = Math.PI / 2; sign.position.set(2.75, DECK + 5.7, -4); g.add(sign);
+    const sign2 = sign.clone(); sign2.position.z = 9; g.add(sign2);
+    const pl = new THREE.PointLight('#ffd6a0', mobile ? 18 : 24, 30, 1.6); pl.position.set(1.5, DECK + 6, 0); g.add(pl);
+    st.lines.forEach((id, k) => {
+      const m = new THREE.MeshBasicMaterial({ color: LINES[id].color, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+      const b = new THREE.Mesh(beamGeo, m);
+      const n = st.lines.length;
+      b.position.set(-8 - (k % 2) * 3, 45, (k - (n - 1) / 2) * (n > 4 ? 3.4 : 5));
+      g.add(b); beams.push({ mesh: b, id, base: 0.55, phase: rnd() * 6 });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1, 1.6, 24), new THREE.MeshBasicMaterial({ color: LINES[id].color, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(b.position.x, 0.2, b.position.z); g.add(ring);
+    });
+    scene.add(g);
+    st.frame = { p, t, s };
   });
 
-  // ambient trains on every skill line
-  const ambient = LINES.map((l, i) => {
-    const g = el('g', { class: 'atrain' }, gTrains);
-    el('rect', { x: -15, y: -7, width: 30, height: 14, rx: 7, fill: l.color }, g);
-    el('rect', { class: 'w', x: -8, y: -3, width: 5, height: 6, rx: 1 }, g);
-    el('rect', { class: 'w', x: 2, y: -3, width: 5, height: 6, rx: 1 }, g);
-    return { l, g, off: i * 0.37, speed: 38 + (i % 3) * 8 };
-  });
-
-  // legend + line guide
-  const legend = document.getElementById('legend');
-  legend.innerHTML = '<span><i style="background:#16181D"></i>Career</span>' + LINES.map(l => `<span><i style="background:${l.color}"></i>${l.name}</span>`).join('');
-  const guide = document.getElementById('guide');
-  LINES.forEach(l => {
-    const li = document.createElement('li');
-    li.tabIndex = 0; li.dataset.line = l.id;
-    li.innerHTML = `<span class="bar" style="background:${l.color}"></span><div><b>${l.name.replace('&', '&amp;')}</b><span>${l.guide}</span></div>`;
-    ['mouseenter', 'focus'].forEach(ev => li.addEventListener(ev, () => highlight(l.id)));
-    ['mouseleave', 'blur'].forEach(ev => li.addEventListener(ev, () => highlight(null)));
-    guide.appendChild(li);
-  });
-  // badges on each station panel
-  document.querySelectorAll('.badges').forEach(b => {
-    const ids = (b.dataset.lines || '').split(' ').filter(Boolean);
-    b.innerHTML = '<span class="badge career"><i></i>Career line</span>' + ids.map(id => `<span class="badge"><i style="background:${LID[id].color}"></i>${LID[id].name.replace('&', '&amp;')}</span>`).join('');
-  });
-
+  // line list hover lights up that line's beams across the city
   let hl = null;
-  function highlight(id) {
-    hl = id;
-    LINES.forEach(l => {
-      lineEls[l.id].classList.toggle('dim', !!id && l.id !== id);
-      lineEls[l.id].classList.toggle('hi', l.id === id);
-    });
-    gLabels.querySelectorAll('.sgroup').forEach(g => g.classList.toggle('dimmed', !!id && g.dataset.line !== id));
-    guide.querySelectorAll('li').forEach(li => li.classList.toggle('on', li.dataset.line === id));
-  }
+  lineList.querySelectorAll('li').forEach(li => {
+    ['mouseenter', 'focus'].forEach(ev => li.addEventListener(ev, () => (hl = li.dataset.line)));
+    ['mouseleave', 'blur'].forEach(ev => li.addEventListener(ev, () => (hl = null)));
+  });
 
-  /* =========================================================
-     Journey: stages, camera, board
-     ========================================================= */
-  // stage -> distance along the career line
-  const stageStops = [null, null, 'vit', 'krutanic', 'allrounder', 'maticlane', 'edmo', 'agent', 'etl', 'term'];
-  const SIDX = Object.fromEntries(STATIONS.map(s => [s.id, s]));
-  const stageLen = stageStops.map(id => (id ? cum[SIDX[id].pi] : 0));
-  const names = ['Depot', 'Depot', 'VIT Vellore', 'Krutanic', 'Allrounder.ai', 'Maticlane', 'Edmo', 'AI PM agent', 'ETL pipeline', 'Your team'];
-  const camAt = (id, ox, oy, z) => { const [x, y] = CPTS[SIDX[id].pi]; return { x: x + ox, y: y + oy, z }; };
-  // stage 0 draws the whole network, then the camera dives in and drifts along it;
-  // on the line guide it glides to whichever line you point at
-  const t0 = performance.now();
-  function drift(now) {
-    const t = (now - t0) / 1000;
-    const k = reduced ? 0 : smooth(clamp((t - 2.2) / 1.8, 0, 1));
-    const px = WORLD.cx + 470 * Math.sin(Math.max(0, t - 2.2) * 0.11);
-    return { x: lerp(WORLD.cx, px, k), y: WORLD.cy, z: lerp(1, 1.6, k) };
-  }
-  function lineCam(id) {
-    const xs = LID[id].pts.map(p => p[0]), ys = LID[id].pts.map(p => p[1]);
-    return { x: (Math.min(...xs) + Math.max(...xs)) / 2 + 60, y: (Math.min(...ys) + Math.max(...ys)) / 2, z: 1.75 };
-  }
-  const cams = [
-    null,
-    null,
-    camAt('vit', 120, -10, 2.1),
-    camAt('krutanic', 60, 0, 2.1),
-    camAt('allrounder', 40, 20, 2.1),
-    camAt('maticlane', 0, -20, 2.1),
-    camAt('edmo', 30, -10, 1.8),
-    camAt('agent', -10, 20, 2.0),
-    camAt('etl', 60, 0, 2.1),
-    { x: WORLD.cx, y: WORLD.cy, z: 1 },
-  ];
-  const cam = { x: WORLD.cx, y: WORLD.cy, z: 1 };
-  const panels = [...document.querySelectorAll('.panel')];
-  const viz = document.querySelector('.viz');
-  const bNow = document.getElementById('bNow');
-  const bNext = document.getElementById('bNext');
-  let stackedCache = null;
-  const stacked = () => {
-    if (stackedCache === null) stackedCache = getComputedStyle(document.querySelector('.stage')).display === 'block';
-    return stackedCache;
-  };
-  window.addEventListener('resize', () => { stackedCache = null; });
+  // ---- post-processing: bloom for the lights
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), mobile ? 0.55 : 0.65, 0.5, 0.86);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
 
-  function scrollProgress() {
-    const vb = stacked() ? viz.getBoundingClientRect().bottom : 0;
-    const mid = vb + (innerHeight - vb) * (stacked() ? 0.35 : 0.5);
-    const anchors = panels.map(p => { const r = p.getBoundingClientRect(); return r.top + Math.min(r.height / 2, (innerHeight - vb) * 0.38); });
-    if (mid <= anchors[0]) return 0;
-    for (let i = 0; i < anchors.length - 1; i++) {
-      if (mid < anchors[i + 1]) {
-        const f = (mid - anchors[i]) / (anchors[i + 1] - anchors[i]);
-        return i + smooth(clamp((f - 0.2) / 0.6, 0, 1));
-      }
-    }
-    return anchors.length - 1;
-  }
+  // ---- camera rig
+  const mouse = { x: 0, y: 0 };
+  addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; }, { passive: true });
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+  const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
+  let first = true;
 
-  let lastNear = -1;
-  function render(p, dt) {
-    const last = stageStops.length - 1;
-    const s = Math.min(last, Math.floor(p)), f = p - s;
-    const L = lerp(stageLen[s], stageLen[Math.min(last, s + 1)], f);
-    const pt = pointAt(CPTS, cMeta, L);
-    let ang = pt.ang * 180 / Math.PI;
-    train.setAttribute('transform', `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
-    trail.setAttribute('stroke-dasharray', `${L.toFixed(1)} ${cMeta.L + 10}`);
-
-    const near = Math.round(p);
-    STATIONS.forEach(st => {
-      const sl = cum[st.pi];
-      stEls[st.id].classList.toggle('visited', sl <= L + 1);
-      stEls[st.id].classList.toggle('here', stageStops[near] === st.id && Math.abs(p - near) < 0.3);
-    });
-    if (near !== lastNear) {
-      lastNear = near;
-      bNow.textContent = names[near];
-      bNext.textContent = near < last ? names[Math.min(last, Math.max(near + 1, 2))] : 'Terminus';
-      [bNow, bNext].forEach(b => { b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); });
-    }
-
-    const camFor = i => (i === 0 ? drift(performance.now()) : i === 1 ? (hl ? lineCam(hl) : drift(performance.now())) : cams[i]);
-    const a = camFor(s), b = camFor(Math.min(last, s + 1)), e = smooth(f);
-    const zMul = stacked() ? 0.85 : 1;
-    const tx = lerp(a.x, b.x, e), ty = lerp(a.y, b.y, e), tz = lerp(a.z, b.z, e) * zMul;
-    const k = dt ? 1 - Math.exp(-dt * 4.5) : 1;
-    cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; cam.z += (tz - cam.z) * k;
-    const W = svg.clientWidth || 1, H = svg.clientHeight || 1, aspect = W / H;
-    let vw, vh;
-    if (aspect > WORLD.w / WORLD.h) { vh = WORLD.h / cam.z; vw = vh * aspect; } else { vw = WORLD.w / cam.z; vh = vw / aspect; }
-    svg.setAttribute('viewBox', `${(cam.x - vw / 2).toFixed(1)} ${(cam.y - vh / 2).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
-  }
-
-  function moveAmbient(now) {
-    ambient.forEach(a => {
-      const L = a.l.meta.L;
-      const u = (now / 1000) * a.speed + a.off * L;
-      const m = u % (2 * L);
-      const dist = m < L ? m : 2 * L - m;
-      const q = pointAt(a.l.pts, a.l.meta, dist);
-      a.g.setAttribute('transform', `translate(${q.x.toFixed(1)},${q.y.toFixed(1)}) rotate(${(q.ang * 180 / Math.PI).toFixed(1)})`);
-      a.g.style.opacity = hl && hl !== a.l.id ? 0.15 : 1;
+  function placeTrain(u) {
+    train.forEach((car, k) => {
+      const uc = clamp(u - k * CAR_GAP, 0.001, 0.999);
+      const p = curve.getPointAt(uc);
+      const ahead = curve.getPointAt(clamp(uc + 0.002, 0, 1));
+      car.position.set(p.x, DECK + 2.25, p.z);
+      car.lookAt(ahead.x, DECK + 2.25, ahead.z);
     });
   }
-
-  /* ---- the express: one ride end to end ---- */
-  const rideBtn = document.getElementById('rideBtn');
-  const toast = document.getElementById('toast');
-  let ride = null;
-  function startRide() {
-    if (ride) return;
-    ride = { t0: performance.now(), dur: 9000 };
-    rideBtn.disabled = true; toast.textContent = '';
-  }
-  rideBtn.addEventListener('click', startRide);
 
   let shown = 0, lastT = performance.now();
   function frame(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
-    let target = scrollProgress();
-    if (ride) {
-      const k = clamp((now - ride.t0) / ride.dur, 0, 1);
-      target = easeInOut(k) * (stageStops.length - 1);
-      if (k >= 1) { ride = null; rideBtn.disabled = false; toast.textContent = 'Arrived: your team. 7 stops, 8 lines.'; }
+    const dt = Math.min(0.12, (now - lastT) / 1000); lastT = now;
+    const t = now / 1000;
+    const target = rideTarget(now) ?? scrollProgress();
+    shown += (target - shown) * (ride ? 1 : 1 - Math.exp(-dt * 5));
+    const p = clamp(shown, 0, LAST);
+    updateHud(p);
+
+    const s = Math.min(LAST - 1, Math.floor(p)), f = p - s;
+    const u = lerp(U[s], U[s + 1], easeInOut(clamp(f, 0, 1)));
+    placeTrain(u);
+
+    // camera: chase while moving, side view of the platform when stopped
+    const near = Math.round(p);
+    const close = smooth(1 - clamp(Math.abs(p - near) / 0.42, 0, 1));
+    const head = curve.getPointAt(u), tan = curve.getTangentAt(u), side = new THREE.Vector3().crossVectors(tan, up).normalize();
+    const chasePos = tmpA.copy(head).addScaledVector(tan, -24).addScaledVector(side, -10).setY(DECK + 11);
+    const chaseLook = tmpB.copy(head).addScaledVector(tan, 14).setY(DECK + 2);
+    const st = STATIONS[near].frame;
+    const wide = near === 0 || near === LAST;
+    const sway = reduced ? 0 : Math.sin(t * 0.25) * (wide ? 6 : 2.5);
+    const stPos = st.p.clone().addScaledVector(st.s, wide ? -34 : -21).addScaledVector(st.t, (wide ? -22 : -6) + sway).setY(DECK + (wide ? 12 : 8.5));
+    const stLook = st.p.clone().addScaledVector(st.s, wide ? 4 : 4).addScaledVector(st.t, wide ? 4 : 1).setY(DECK + (wide ? 5.5 : 4.6));
+    const wantPos = chasePos.lerp(stPos, close);
+    const wantLook = chaseLook.lerp(stLook, close);
+    wantPos.x += mouse.x * 3; wantPos.y += -mouse.y * 2;
+    if (first) { camPos.copy(wantPos); camLook.copy(wantLook); first = false; }
+    const k = 1 - Math.exp(-dt * 3.2);
+    camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
+    camera.position.copy(camPos); camera.lookAt(camLook);
+
+    // beams pulse; hovered line glows brighter everywhere
+    beams.forEach(b => {
+      const pulse = reduced ? 0 : Math.sin(t * 1.6 + b.phase) * 0.12;
+      b.mesh.material.opacity = hl ? (b.id === hl ? 0.95 : 0.08) : b.base + pulse;
+      b.mesh.scale.x = b.mesh.scale.z = hl === b.id ? 1.8 : 1;
+    });
+    // traffic
+    {
+      const m = new THREE.Matrix4(), tt = reduced ? 0 : t;
+      cars.forEach((c, i) => {
+        const d = ((c.off + tt * c.speed) % 1000 + 1000) % 1000 - 500;
+        if (c.alongX) { m.makeRotationY(Math.PI / 2); m.setPosition(330 + d, 0.4, c.lane); }
+        else { m.identity(); m.setPosition(c.lane, 0.4, d); }
+        carMesh.setMatrixAt(i, m);
+      });
+      carMesh.instanceMatrix.needsUpdate = true;
     }
-    shown += (target - shown) * (ride ? 1 : 1 - Math.exp(-dt * 6));
-    moveAmbient(now);
-    render(shown, dt);
+
+    composer.render();
     requestAnimationFrame(frame);
   }
 
-  if (reduced) {
-    svg.classList.add('drawn');
-    const draw = () => render(scrollProgress(), 0);
-    moveAmbient(0); draw();
-    window.addEventListener('scroll', draw, { passive: true });
-    window.addEventListener('resize', draw);
-    rideBtn.addEventListener('click', () => { render(stageStops.length - 1, 0); toast.textContent = 'Arrived: your team. 7 stops, 8 lines.'; });
-  } else {
-    render(0, 0);
-    requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.add('drawn')));
-    requestAnimationFrame(frame);
-  }
-})();
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  });
+
+  requestAnimationFrame(now => {
+    frame(now);
+    setTimeout(() => loader.classList.add('done'), 150);
+  });
+}

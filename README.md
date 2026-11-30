@@ -1,25 +1,21 @@
-# Prakhar Chauhan · Portfolio
+# Prakhar Chauhan — portfolio
 
-Personal portfolio for **Prakhar Chauhan**, software developer working on backend services, APIs and AI agents.
-
-The site is a transit map. The black **career line** runs through every stop so far: VIT Vellore, Krutanic, Allrounder.ai, Maticlane, Edmo, two projects, and a terminus called "your team". Eight coloured lines cross it, one per skill set (backend, AI agents, integrations, data and SQL, machine learning, analysis and writing, education, toolkit), and each interchange is where that skill was used.
-
-- On load the network draws itself, then the camera dives in and drifts along the map.
-- Scrolling drives a train along the career line. The camera follows it, stations light up as it passes, the travelled route turns orange and a departure board flips to the current and next stop.
-- Ambient trains run on every skill line.
-- In the line guide, pointing at a line highlights it and glides the camera to it. Clicking a station on the map jumps to its section.
-- **Ride the express** runs the whole journey end to end.
+A 3D metro ride through my career. Scroll and a train runs along an elevated line through a night city. It stops at a station for each role or project, and each station's coloured light beams are the skills I used there.
 
 ## Stack
 
-Plain HTML, CSS and JavaScript with hand-written SVG. No framework, no build step, no dependencies. Respects `prefers-reduced-motion`.
+- Plain HTML, CSS and JavaScript, with no build step
+- [Three.js](https://threejs.org) (loaded from a CDN via an import map) for the scene: a curved track, an instanced city, the train, stations, and bloom post-processing
+- The scroll position drives the train and camera, and "Ride the express" plays the whole line automatically
+- Without WebGL, the page falls back to readable cards and a route strip
 
 ## Run locally
 
 ```bash
-npx serve .
+python3 -m http.server 8000
+# open http://localhost:8000
 ```
 
-## Contact
+## Deploy
 
-prakharchauhan435@gmail.com
+It's a static site: any static host works. It's currently deployed on Vercel.
