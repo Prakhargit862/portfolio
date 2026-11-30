@@ -17,6 +17,15 @@ A 3D metro ride through my career. Scroll and a train runs along an elevated lin
 - Arrow keys hop between stations, and the route map dots jump straight to a stop
 - Without WebGL, the page falls back to readable cards, and it respects reduced-motion settings
 
+## AR resume
+
+The printed resume carries a small metro badge with a QR code. Scanning it opens [`/ar`](https://prakhar-chauhan-portfolio.vercel.app/ar), which offers two modes:
+
+- **Point at the resume**: the camera tracks the badge itself (on paper or on a screen) and a tiny 3D version of the city rises off it, with the train running its loop. Built with [MindAR](https://github.com/hiukim/mind-ar-js) image tracking on Three.js. The tracker is compiled in the visitor's browser from `badge.svg` and cached in IndexedDB, so the site ships no binary target files. The camera feed never leaves the device.
+- **Place it on your desk**: the same diorama is exported to a GLB in memory and shown in [`<model-viewer>`](https://modelviewer.dev), which hands it to WebXR (Android) or Quick Look (iOS) to drop it on a real surface.
+
+On a laptop, `/ar` shows the badge to scan plus a spinning 3D preview. `badge.svg` is both the printable badge and the tracking target. `?mode=track` or `?mode=desk` starts a mode directly.
+
 ## Stack
 
 Plain HTML, CSS and JavaScript, with no build step. [Three.js](https://threejs.org) is loaded from a CDN via an import map, and the sound uses the Web Audio API. Weather comes from [Open-Meteo](https://open-meteo.com) using a city-level location from the visitor's IP ([GeoJS](https://www.geojs.io)); nothing is stored beyond a 30-minute cache in the visitor's own browser.

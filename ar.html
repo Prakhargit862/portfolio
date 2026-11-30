@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AR resume · Prakhar Chauhan</title>
+  <meta name="description" content="Point your phone at the metro badge on Prakhar Chauhan's resume and watch the line rise off the page.">
+  <meta name="theme-color" content="#0E1328">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&family=Overpass+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <style>
+    :root{--night:#0E1328;--text:#F3F1EA;--text-2:#B3B9CC;--text-3:#7F87A0;--sun:#FFB547;--signal:#FF6A2B;--line:rgba(243,241,234,.14);--sans:"Overpass","Helvetica Neue",Arial,sans-serif;--mono:"Overpass Mono",ui-monospace,Menlo,monospace}
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:var(--night);color:var(--text);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+    a{color:inherit}
+    button{font:inherit;color:inherit}
+    :focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:6px}
+    .top{position:fixed;z-index:20;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;padding-top:max(14px,env(safe-area-inset-top))}
+    .back{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;background:rgba(10,12,22,.82);border:1px solid rgba(255,255,255,.1);text-decoration:none;font:600 14px var(--sans)}
+    .roundel{position:relative;width:22px;height:22px;border-radius:50%;border:4px solid var(--signal)}
+    .roundel::after{content:"";position:absolute;left:-6px;right:-6px;top:5px;height:5px;background:var(--text);border-radius:2px}
+
+    #intro{min-height:100%;display:grid;place-items:center;padding:84px 20px 40px}
+    .panel{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+    .eyebrow{margin:0 0 10px;font:600 13px var(--mono);color:var(--sun)}
+    h1{margin:0;font:900 clamp(40px,6vw,68px)/.92 var(--sans);letter-spacing:-.04em}
+    .lede{margin:16px 0 0;color:var(--text-2);max-width:32em}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:999px;border:0;cursor:pointer;font:700 16px var(--sans);text-decoration:none}
+    .btn-sun{background:var(--sun);color:var(--night)}
+    .btn-ghost{background:transparent;border:2px solid rgba(243,241,234,.55);color:var(--text)}
+    .note{margin:14px 0 0;font-size:13px;color:var(--text-3)}
+    .badge-wrap{display:grid;gap:12px;justify-items:center}
+    .badge-wrap img{width:100%;max-width:460px;height:auto;border-radius:18px;box-shadow:0 30px 80px -30px rgba(0,0,0,.7)}
+    .badge-wrap p{margin:0;font:500 13px var(--mono);color:var(--text-2);text-align:center}
+    .preview{width:100%;height:340px;border-radius:18px;background:#141933;border:1px solid var(--line)}
+    .only-desk{display:none}
+    body.desk .only-desk{display:revert}
+    body.desk .only-phone{display:none}
+
+    #arStage{position:fixed;inset:0;display:none;background:#000}
+    #arStage.on{display:block}
+    #arStage video{object-fit:cover}
+    .status{position:fixed;z-index:20;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:rgba(10,12,22,.86);border:1px solid rgba(255,255,255,.12);font:600 14px var(--sans);white-space:nowrap}
+    .status.on{display:flex}
+    .status i{width:9px;height:9px;border-radius:50%;background:var(--sun);animation:blink 1.2s steps(1) infinite}
+    .status.found i{background:#57D364;animation:none;box-shadow:0 0 10px #57D364}
+    .bar{width:120px;height:5px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+    .bar b{display:block;height:100%;width:0;background:var(--sun);transition:width .2s}
+    .frame{position:fixed;z-index:15;left:50%;top:50%;width:min(78vw,420px);aspect-ratio:5/3;transform:translate(-50%,-50%);border:3px dashed rgba(255,255,255,.55);border-radius:18px;display:none;pointer-events:none}
+    .frame.on{display:block}
+    @keyframes blink{50%{opacity:.25}}
+
+    #desk{position:fixed;inset:0;display:none;background:#0E1328}
+    #desk.on{display:block}
+    #desk model-viewer{width:100%;height:100%;--poster-color:transparent}
+    .ar-btn{position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));transform:translateX(-50%)}
+    .msg{position:fixed;z-index:25;left:50%;top:84px;transform:translateX(-50%);width:min(92vw,520px);padding:14px 16px;border-radius:12px;background:#2a1520;border:1px solid #6b2a3a;color:#ffd7de;font-size:14px;display:none}
+    .msg.on{display:block}
+    .msg.info{background:rgba(10,12,22,.88);border-color:rgba(255,255,255,.14);color:var(--text-2)}
+
+    @media (max-width: 820px){
+      .panel{grid-template-columns:1fr;gap:28px}
+      .badge-wrap img{max-width:360px}
+      .preview{height:260px}
+    }
+    @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="/" id="backLink"><span class="roundel" aria-hidden="true"></span>Back to the ride</a>
+  </header>
+
+  <main id="intro">
+    <div class="panel">
+      <div>
+        <p class="eyebrow">AR resume</p>
+        <h1>The line rises off the page</h1>
+        <p class="lede only-phone">Point your camera at the metro badge on my resume. A tiny version of the city builds itself on the paper, with the train running its loop.</p>
+        <p class="lede only-desk">Open this on your phone by scanning the badge. Then point the camera at the badge, on paper or on this screen, and the city builds itself on it.</p>
+        <div class="actions only-phone">
+          <button class="btn btn-sun" id="startTrack" type="button">Point at the resume</button>
+          <button class="btn btn-ghost" id="startDesk" type="button">Place it on your desk</button>
+        </div>
+        <div class="actions only-desk">
+          <a class="btn btn-ghost" href="badge.svg" download="prakhar-ar-badge.svg">Download the badge</a>
+        </div>
+        <p class="note">The camera feed stays on your device. Nothing is recorded or uploaded.</p>
+      </div>
+      <div class="badge-wrap">
+        <img src="badge.svg" width="1000" height="600" alt="Prakhar's metro badge: a small metro map and a QR code that opens this page">
+        <p class="only-desk">Scan with your phone, then point it back at this badge</p>
+        <div class="preview only-desk" id="previewSlot" aria-label="3D preview of the tabletop metro"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="arStage" aria-hidden="true"></div>
+  <div class="frame" id="frame" aria-hidden="true"></div>
+  <div class="status" id="status" role="status" aria-live="polite"><i></i><span id="statusTxt">Preparing</span><span class="bar" id="bar"><b></b></span></div>
+
+  <div id="desk"><div class="ar-btn"><button class="btn btn-sun" id="deskAr" type="button">View on your desk</button></div></div>
+  <div class="msg" id="msg" role="alert"></div>
+
+  <script type="module" src="ar.js"></script>
+</body>
+</html>
