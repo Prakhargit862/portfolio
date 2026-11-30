@@ -96,6 +96,48 @@ function layoutMap() {
 layoutMap();
 addEventListener('resize', layoutMap);
 
+/* ---- driver's cab: a button or the C key puts you in the front seat ---- */
+const cabBtn = document.getElementById('cabBtn');
+const cabLabel = document.getElementById('cabLabel'), cabNext = document.getElementById('cabNext'), cabDoors = document.getElementById('cabDoors');
+const gNeedle = document.getElementById('gNeedle'), gNum = document.getElementById('gNum'), gFill = document.getElementById('gFill');
+{
+  const g = document.getElementById('gTicks');
+  for (let i = 0; i <= 6; i++) {
+    const a = (-120 + i * 40) * Math.PI / 180, l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('class', 'g-tick');
+    l.setAttribute('x1', 70 + Math.sin(a) * 38); l.setAttribute('y1', 64 - Math.cos(a) * 38);
+    l.setAttribute('x2', 70 + Math.sin(a) * 44); l.setAttribute('y2', 64 - Math.cos(a) * 44);
+    g.appendChild(l);
+  }
+}
+let cabOn = false;
+function setCab(on) {
+  cabOn = on;
+  cabBtn.setAttribute('aria-pressed', String(on));
+  document.body.classList.toggle('cab-on', on);
+}
+cabBtn.addEventListener('click', () => setCab(!cabOn));
+addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+  if (e.key === 'c' || e.key === 'C') setCab(!cabOn);
+});
+let lastDash = -1, doorsShown = false;
+function updateDash(kmh, doorsOpen) {
+  if (!cabOn) return;
+  const k = Math.round(kmh);
+  if (k !== lastDash) {
+    lastDash = k;
+    gNeedle.setAttribute('transform', `rotate(${(-120 + (k / 120) * 240).toFixed(1)} 70 64)`);
+    gNum.textContent = k;
+    gFill.style.strokeDasharray = `${(k / 120).toFixed(3)} 1`;
+  }
+  if (doorsOpen !== doorsShown) {
+    doorsShown = doorsOpen;
+    cabDoors.classList.toggle('open', doorsOpen);
+    cabDoors.lastElementChild.textContent = doorsOpen ? 'Doors open' : 'Doors closed';
+  }
+}
+
 const bLabel = document.getElementById('bLabel'), bNext = document.getElementById('bNext'), bSpeed = document.getElementById('bSpeed');
 
 /* =========================================================
@@ -132,6 +174,8 @@ function updateHud(p, u, kmh) {
     lastNear = near;
     bLabel.textContent = near < LAST ? 'Next stop' : 'End of';
     bNext.textContent = near < LAST ? STATIONS[near + 1].name : 'the line';
+    cabLabel.textContent = near < LAST ? 'Next stop' : 'Terminus';
+    cabNext.textContent = near < LAST ? STATIONS[near + 1].name : 'End of the line';
     bNext.classList.remove('flip'); void bNext.offsetWidth; bNext.classList.add('flip');
     rDots.forEach((d, i) => d.classList.toggle('on', i <= near));
     sections.forEach((s, i) => s.classList.toggle('here', i === near));
@@ -629,7 +673,8 @@ function build() {
     });
   }
 
-  let shown = 0, lastT = performance.now(), prevU = U[0], speed = 0, speedN = 0, doorOpen = 0, arrivedAt = 0, pantoDown = 1;
+  let shown = 0, lastT = performance.now(), prevU = U[0], speed = 0, speedN = 0, doorOpen = 0, arrivedAt = 0, pantoDown = 1, cabBlend = 0, glance = 0;
+  const cabFov = mobile ? 74 : 62;
   const inStationNow = u => U.some(us => Math.abs(u - us) * LEN < 24);
   function frame(now) {
     const dt = Math.min(0.12, (now - lastT) / 1000) || 0.016; lastT = now;
@@ -693,8 +738,23 @@ function build() {
     camPos.lerp(wantPos, kc); camLook.lerp(wantLook, kc);
     if (camPos.distanceTo(wantPos) > 22) camPos.sub(wantPos).setLength(22).add(wantPos);
     if (camLook.distanceTo(wantLook) > 18) camLook.sub(wantLook).setLength(18).add(wantLook);
-    camera.position.copy(camPos); camera.lookAt(camLook);
-    const fov = baseFov + (reduced ? 0 : speedN * 9);
+    // the cab: rigidly at the nose of the train, eyes down the line, glancing at the platform at stops
+    cabBlend = reduced ? (cabOn ? 1 : 0) : lerp(cabBlend, cabOn ? 1 : 0, 1 - Math.exp(-dt * 2.6));
+    if (Math.abs(cabBlend - (cabOn ? 1 : 0)) < 0.002) cabBlend = cabOn ? 1 : 0;
+    const e = easeInOut(cabBlend);
+    glance = lerp(glance, close > 0.85 && near > 0 && speed < 4 ? 1 : 0, 1 - Math.exp(-dt * 1.8));
+    if (e > 0) {
+      const cabPos = head.clone().addScaledVector(tan, 5.3).setY(DECK + 3.15);
+      const cabLook = CURVE.getPointAt(clamp(u + 34 / LEN, 0, 1)).setY(DECK + 2.6)
+        .addScaledVector(side, glance * 7 + mouse.x * 10).add(new THREE.Vector3(0, -mouse.y * 5 + glance * 1.5, 0));
+      camera.position.copy(camPos.clone().lerp(cabPos, e)); camera.position.y += Math.sin(e * Math.PI) * 4;
+      camera.lookAt(camLook.clone().lerp(cabLook, e));
+      if (e === 1 && !reduced) { camera.position.y += Math.sin(t * 9) * 0.025 * speedN; camera.position.addScaledVector(side, Math.sin(t * 5.3) * 0.03 * speedN); }
+    } else {
+      camera.position.copy(camPos); camera.lookAt(camLook);
+    }
+    updateDash(Math.min(120, speed * 1.5), doorOpen > 0.5);
+    const fov = lerp(baseFov, cabFov, e) + (reduced ? 0 : speedN * 9);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     moteMat.opacity = reduced ? 0 : speedN * 0.85;
 

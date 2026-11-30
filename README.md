@@ -4,6 +4,7 @@ A 3D metro ride through my career. Scroll and a train runs along an elevated lin
 
 ## What's in it
 
+- A driver's cab view (button or the C key): ride from the front seat with a live speedometer, next-stop display and doors light
 - A three-carriage train whose doors slide open at every stop, with a pantograph that rises to the overhead wire between stations and folds at the platform
 - Platform beams that light up as you pass, a shockwave across the streets on arrival, and fireworks at the terminus
 - A sky that moves from dusk to night to dawn over the journey
