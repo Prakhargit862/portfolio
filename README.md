@@ -2,23 +2,17 @@
 
 Personal portfolio for **Prakhar Chauhan**, software developer working on backend services, APIs and AI agents.
 
-The page is one HTTP request. A live architecture diagram stays pinned beside the content, and as you scroll, a request travels through it hop by hop: DNS, load balancer, FastAPI services, queue and workers, the database, then the `200 OK` response back to you. The camera follows the request, a latency readout and waterfall fill in, and each hop opens a section:
+The site is a transit map. The black **career line** runs through every stop so far: VIT Vellore, Krutanic, Allrounder.ai, Maticlane, Edmo, two projects, and a terminus called "your team". Eight coloured lines cross it, one per skill set (backend, AI agents, integrations, data and SQL, machine learning, analysis and writing, education, toolkit), and each interchange is where that skill was used.
 
-| Hop | Section |
-| --- | --- |
-| client | intro |
-| DNS | about, written as a DNS answer |
-| load balancer | highlights, as health checks |
-| FastAPI | experience, as service endpoints and deploy history |
-| queue + workers | projects, animated as running jobs |
-| database | skills, as a SQL console you can query |
-| response | contact, as a JSON response body |
-
-Press **Send a request** to watch one full round trip.
+- On load the network draws itself, then the camera dives in and drifts along the map.
+- Scrolling drives a train along the career line. The camera follows it, stations light up as it passes, the travelled route turns orange and a departure board flips to the current and next stop.
+- Ambient trains run on every skill line.
+- In the line guide, pointing at a line highlights it and glides the camera to it. Clicking a station on the map jumps to its section.
+- **Ride the express** runs the whole journey end to end.
 
 ## Stack
 
-Plain HTML, CSS and JavaScript with hand-written SVG and Canvas 2D. No framework, no build step, no dependencies. Respects `prefers-reduced-motion`.
+Plain HTML, CSS and JavaScript with hand-written SVG. No framework, no build step, no dependencies. Respects `prefers-reduced-motion`.
 
 ## Run locally
 

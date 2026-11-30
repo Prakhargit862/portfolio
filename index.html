@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Prakhar Chauhan · Software Developer, Backend &amp; AI</title>
-  <meta name="description" content="Prakhar Chauhan is a software developer working on backend services, APIs and AI agents in Python and FastAPI. Follow one request through the systems he builds.">
+  <meta name="description" content="Prakhar Chauhan's career as a transit map: one main line through every role and project, crossed by the skills he used at each stop.">
   <meta property="og:title" content="Prakhar Chauhan · Software Developer, Backend & AI">
-  <meta property="og:description" content="Follow one HTTP request through the backend Prakhar builds: DNS, load balancer, FastAPI services, workers, AI agents and the database.">
+  <meta property="og:description" content="Ride the line: a software developer's career drawn as a metro map, with skills as the lines that cross it.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#E8ECF0">
+  <meta name="theme-color" content="#F4F3EE">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;500;600;700;800;900&family=Overpass+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -20,182 +20,156 @@
 
   <header class="top">
     <a class="mark" href="#hero" aria-label="Prakhar Chauhan, back to top">
-      <span class="mark-dot" aria-hidden="true"></span>
+      <span class="roundel" aria-hidden="true"><i></i></span>
       <span>Prakhar Chauhan</span>
     </a>
     <nav aria-label="Sections">
-      <a href="#about">About</a>
-      <a href="#work">Experience</a>
-      <a href="#projects">Projects</a>
-      <a href="#skills">Skills</a>
+      <a href="#lines">Lines</a>
+      <a href="#s-vit">Journey</a>
+      <a href="#s-agent">Projects</a>
       <a href="#contact" class="nav-cta">Contact</a>
     </nav>
   </header>
 
   <main id="main" class="stage">
-    <!-- The live system diagram, pinned while the story scrolls -->
+    <!-- The network map, pinned while the journey scrolls -->
     <div class="viz" aria-hidden="true">
       <div class="viz-frame">
-        <svg id="diagram" viewBox="0 0 1020 740" preserveAspectRatio="xMidYMid meet">
-          <defs>
-            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path d="M40 0H0V40" fill="none" class="grid-line"/>
-            </pattern>
-          </defs>
-          <rect x="-2000" y="-2000" width="5400" height="4900" fill="url(#grid)"/>
-          <g id="edges"></g>
-          <g id="traffic"></g>
-          <path id="routeReq" class="route" d=""/>
-          <path id="routeRes" class="route" d=""/>
-          <g id="trail"></g>
-          <g id="nodes"></g>
-          <g id="packet" class="packet">
-            <circle r="22" class="p-halo"/>
-            <circle r="9" class="p-core"/>
-            <g class="p-tag"><rect class="p-pill" x="18" y="-44" height="28" rx="14" width="0"/><text class="p-label" x="28" y="-25"></text></g>
+        <svg id="map" viewBox="0 0 1800 760" preserveAspectRatio="xMidYMid meet">
+          <g id="lines"></g>
+          <g id="career"></g>
+          <g id="trains"></g>
+          <g id="stops"></g>
+          <g id="labels"></g>
+          <g id="train" class="train">
+            <rect class="t-body" x="-26" y="-11" width="52" height="22" rx="11"/>
+            <rect class="t-win" x="-16" y="-5" width="9" height="10" rx="2"/>
+            <rect class="t-win" x="-4" y="-5" width="9" height="10" rx="2"/>
+            <rect class="t-win" x="8" y="-5" width="9" height="10" rx="2"/>
+            <circle class="t-light" cx="21" cy="0" r="3"/>
           </g>
         </svg>
-        <div class="readout">
-          <span class="ro-method" id="roMethod">GET</span>
-          <span class="ro-path">/prakhar-chauhan</span>
-          <span class="ro-hop" id="roHop">client</span>
-          <span class="ro-ms"><b id="roMs">0</b> ms</span>
+        <div class="board" id="board">
+          <span class="b-dot"></span>
+          <span class="b-now"><em>Now</em> <b id="bNow">Depot</b></span>
+          <span class="b-next"><em>Next</em> <b id="bNext">VIT Vellore</b></span>
         </div>
-        <ol class="waterfall" id="waterfall"></ol>
+        <div class="legend" id="legend"></div>
       </div>
     </div>
 
-    <!-- The story: one panel per hop -->
+    <!-- The journey -->
     <div class="panels">
-      <section class="panel hero" id="hero" data-stage="0">
-        <p class="hop-tag"><span class="dot"></span>client · GET /prakhar-chauhan</p>
-        <h1 class="name"><span>Prakhar</span> <span>Chauhan</span></h1>
+      <section class="panel hero" id="hero">
+        <p class="eyebrow">Network map, 2026 edition</p>
+        <h1 class="name">Prakhar<br>Chauhan</h1>
         <p class="role">Software Developer, Backend &amp; AI</p>
-        <p class="lede">I build the parts of software you never see: the APIs, services, background jobs and AI agents that take a request, do the work and answer with the right data. The diagram beside this text is a system like the ones I build. Scroll, and one request travels through it.</p>
+        <p class="lede">My career, drawn as a transit map. The black line is the route I've taken so far. Every coloured line is a skill, and each place they cross is where I used it. Scroll to ride the line, or take the express.</p>
         <div class="actions">
-          <button class="btn btn-signal" id="sendBtn" type="button">Send a request</button>
+          <button class="btn btn-ink" id="rideBtn" type="button">Ride the express</button>
           <a class="btn btn-line" href="mailto:prakharchauhan435@gmail.com">Email me</a>
         </div>
         <p class="toast" id="toast" role="status" aria-live="polite"></p>
       </section>
 
-      <section class="panel" id="about" data-stage="1">
-        <p class="hop-tag"><span class="dot"></span>dns · resolving prakhar</p>
-        <h2>About</h2>
-        <p class="panel-lede">First stop is a lookup: who is this, and where does the request go next? Here's what resolves.</p>
-        <div class="dns">
-          <div class="dns-head"><span>name</span><span>type</span><span>value</span></div>
-          <div class="dns-row"><span>prakhar</span><span>ROLE</span><span>Software Developer, Backend &amp; AI</span></div>
-          <div class="dns-row"><span>prakhar</span><span>NOW</span><span>AI &amp; Backend intern, Edmo (Noida)</span></div>
-          <div class="dns-row"><span>prakhar</span><span>LOC</span><span>Delhi, India</span></div>
-          <div class="dns-row"><span>prakhar</span><span>EDU</span><span>B.Tech Computer Science, VIT Vellore, 2026</span></div>
-          <div class="dns-row"><span>prakhar</span><span>EDU</span><span>B.Sc Data Science &amp; Programming, IIT Madras, in progress</span></div>
-          <div class="dns-row"><span>prakhar</span><span>CERT</span><span>Microsoft Azure AI Fundamentals (AI-900)</span></div>
-        </div>
+      <section class="panel" id="lines">
+        <p class="eyebrow">Line guide</p>
+        <h2>Eight lines, one network</h2>
+        <p class="panel-lede">Each line is a skill set, and its stops are the tools I use. Point at a line to see where it runs.</p>
+        <ul class="guide" id="guide"></ul>
       </section>
 
-      <section class="panel" id="health" data-stage="2">
-        <p class="hop-tag"><span class="dot"></span>load balancer · health checks</p>
-        <h2>Health checks</h2>
-        <p class="panel-lede">Before routing anywhere, the balancer checks what's up and running. These all pass.</p>
-        <ul class="checks">
-          <li><span class="ok">200</span><b data-count="2">2</b><span>student copilots shipped to production at Edmo</span></li>
-          <li><span class="ok">200</span><b data-count="6" data-suffix="+">6+</b><span>external systems integrated over REST, OAuth 2.0 and webhooks</span></li>
-          <li><span class="ok">200</span><b data-count="90" data-suffix="%+">90%+</b><span>of technical documentation accepted without revision</span></li>
-          <li><span class="ok">200</span><b>4</b><span>roles across backend, AI, data, ML and technical writing</span></li>
+      <section class="panel station" id="s-vit">
+        <p class="stop-no">Stop 1 of 7</p>
+        <div class="badges" data-lines="edu"></div>
+        <h2>VIT Vellore</h2>
+        <p class="meta">B.Tech, Computer Science · class of 2026</p>
+        <p>Where the line begins: the computer science foundation that every later stop is built on.</p>
+        <ul class="facts">
+          <li>Running in parallel: B.Sc in Data Science &amp; Programming at IIT Madras, in progress.</li>
+          <li>Microsoft Azure AI Fundamentals (AI-900) certified.</li>
         </ul>
       </section>
 
-      <section class="panel" id="work" data-stage="3">
-        <p class="hop-tag"><span class="dot"></span>api · fastapi services</p>
-        <h2>Experience</h2>
-        <p class="panel-lede">The request reaches the services. At Edmo these are the ones I built, drawn as the endpoints they'd expose.</p>
-        <div class="service">
-          <div class="svc-head">
-            <span class="svc-name">edmo</span>
-            <span class="svc-meta">Product Research Intern, AI &amp; Backend · May 2026 to now</span>
-          </div>
-          <ul class="endpoints">
-            <li>
-              <div class="ep-line"><span class="m m-post">POST</span><code>/copilots/students</code></div>
-              <p>Two student copilots in Python and FastAPI that join Zoho CRM and Canvas LMS through OAuth 2.0 REST APIs and webhooks, so every conversation lands in one shared history.</p>
-            </li>
-            <li>
-              <div class="ep-line"><span class="m m-post">POST</span><code>/calls/webhook</code></div>
-              <p>An AI voice-calling workflow on Vapi that creates new leads, recognises returning ones and resumes the conversation with full context.</p>
-            </li>
-            <li>
-              <div class="ep-line"><span class="m m-get">GET</span><code>/advisor/drafts</code></div>
-              <p>An advisor panel that reads live CRM data to draft emails, SMS and call scripts, with every action stored for audit.</p>
-            </li>
-            <li>
-              <div class="ep-line"><span class="m m-put">PUT</span><code>/leads/score</code></div>
-              <p>A scoring service that ranks leads from multiple signals to drive a prioritised outreach queue.</p>
-            </li>
-            <li>
-              <div class="ep-line"><span class="m m-job">CRON</span><code>scans, retries, n8n flows</code></div>
-              <p>Reliability work: OAuth token refresh, deduplication, idempotent updates, consent checks and APScheduler background scans.</p>
-            </li>
-          </ul>
-        </div>
-        <h3 class="deploys-title">Earlier deployments</h3>
-        <ol class="deploys">
-          <li><span class="v">v3</span><span class="d-role">Technical Writer Intern, Maticlane</span><span class="d-when">Feb to Mar 2026</span><span class="d-note">Technical docs and analytical reports; 90%+ accepted without revision.</span></li>
-          <li><span class="v">v2</span><span class="d-role">Data Researcher &amp; Content Analyst, Allrounder.ai</span><span class="d-when">May to Dec 2025</span><span class="d-note">Multi-source data into structured performance reports and KPI tracking.</span></li>
-          <li><span class="v">v1</span><span class="d-role">Machine Learning Intern, Krutanic</span><span class="d-when">Aug to Oct 2024</span><span class="d-note">Pandas and Scikit-learn pipelines; compared models with cross-validation and tuning.</span></li>
-        </ol>
+      <section class="panel station" id="s-krutanic">
+        <p class="stop-no">Stop 2 of 7</p>
+        <div class="badges" data-lines="ml"></div>
+        <h2>Krutanic</h2>
+        <p class="meta">Machine Learning Intern · Aug to Oct 2024 · remote</p>
+        <p>First stop in industry. I built end-to-end Python pipelines with Pandas and Scikit-learn, from cleaning raw data to training and evaluating models.</p>
+        <ul class="facts">
+          <li>Compared Logistic Regression, Random Forest and Gradient Boosting models.</li>
+          <li>Used cross-validation and hyperparameter tuning to pick the strongest one.</li>
+        </ul>
       </section>
 
-      <section class="panel" id="projects" data-stage="4">
-        <p class="hop-tag"><span class="dot"></span>queue · workers</p>
-        <h2>Projects</h2>
-        <p class="panel-lede">Heavy work goes to the queue so the API can answer fast. These two builds are workers, shown running.</p>
-        <article class="job">
-          <canvas class="job-canvas" data-job="etl" role="img" aria-label="Animation: rows flow through ingest, detect, transform and report. Anomalies are dropped and clean rows become report bars."></canvas>
-          <div class="job-body">
-            <h3>ETL &amp; reporting pipeline</h3>
-            <p>A config-driven pipeline that ingests data, flags nulls, duplicates and outliers, transforms what's left and generates reports, checked with multi-table SQL using CTEs and window functions.</p>
-            <ul class="tags"><li>Python</li><li>Pandas</li><li>SQL</li></ul>
-          </div>
-        </article>
-        <article class="job">
-          <canvas class="job-canvas" data-job="agent" role="img" aria-label="Animation: an agent loops through plan, execute, synthesize and learn, calling external APIs and feeding results back."></canvas>
-          <div class="job-body">
-            <h3>AI product manager agent</h3>
-            <p>A stateful, multi-step agent that plans product research, runs it against external APIs and pulls the findings together, with structured logging and feedback loops that improve each run.</p>
-            <ul class="tags"><li>Python</li><li>LangChain</li><li>LangGraph</li><li>REST APIs</li></ul>
-          </div>
-        </article>
+      <section class="panel station" id="s-allrounder">
+        <p class="stop-no">Stop 3 of 7</p>
+        <div class="badges" data-lines="writing"></div>
+        <h2>Allrounder.ai</h2>
+        <p class="meta">Data Researcher &amp; Content Analyst · May to Dec 2025 · remote</p>
+        <p>Turning scattered data into something people can act on. I combined data from multiple sources into structured performance reports.</p>
+        <ul class="facts">
+          <li>Tracked KPIs across content verticals.</li>
+          <li>Worked with the marketing and strategy teams on what the numbers meant.</li>
+        </ul>
       </section>
 
-      <section class="panel" id="skills" data-stage="5">
-        <p class="hop-tag"><span class="dot"></span>database · query</p>
-        <h2>Skills</h2>
-        <p class="panel-lede">Last hop on the way in: the database. Pick a table filter and run the query.</p>
-        <div class="console">
-          <div class="tabs" role="tablist" id="skillTabs"></div>
-          <pre class="query" id="query" aria-live="polite"></pre>
-          <table class="result">
-            <thead><tr><th>name</th><th>where I've used it</th></tr></thead>
-            <tbody id="rows"></tbody>
-          </table>
-          <p class="rowcount" id="rowcount"></p>
-        </div>
+      <section class="panel station" id="s-maticlane">
+        <p class="stop-no">Stop 4 of 7</p>
+        <div class="badges" data-lines="writing"></div>
+        <h2>Maticlane</h2>
+        <p class="meta">Technical Writer Intern · Feb to Mar 2026 · remote</p>
+        <p>A short stop that sharpened how I explain systems. I wrote technical documentation and analytical reports with careful QA.</p>
+        <ul class="facts">
+          <li>More than 90% of deliverables accepted without revision.</li>
+        </ul>
       </section>
 
-      <section class="panel contact" id="contact" data-stage="6">
-        <p class="hop-tag"><span class="dot dot-ok"></span>response · back to you</p>
-        <h2 class="status"><span>200</span> OK</h2>
-        <p class="panel-lede">The response is on its way back. Here's the body.</p>
-<pre class="json" aria-label="Contact details"><span class="pu">{</span>
-  <span class="k">"status"</span>: <span class="s">"open to software developer roles"</span>,
-  <span class="k">"focus"</span>: [<span class="s">"backend"</span>, <span class="s">"APIs"</span>, <span class="s">"AI agents"</span>],
-  <span class="k">"email"</span>: <span class="s">"prakharchauhan435@gmail.com"</span>,
-  <span class="k">"github"</span>: <span class="s">"github.com/prakhargit862"</span>,
-  <span class="k">"location"</span>: <span class="s">"Delhi, India"</span>
-<span class="pu">}</span></pre>
+      <section class="panel station" id="s-edmo">
+        <p class="stop-no">Stop 5 of 7 · major interchange</p>
+        <div class="badges" data-lines="backend integrations"></div>
+        <h2>Edmo</h2>
+        <p class="meta">Product Research Intern, AI &amp; Backend Engineering · May 2026 to now · Noida</p>
+        <p>The biggest interchange on the map, where backend and integrations meet. I build Python and FastAPI services that connect the systems an admissions team runs on.</p>
+        <ul class="facts">
+          <li><b>Two student copilots</b> joining Zoho CRM and Canvas LMS over OAuth 2.0 REST APIs and webhooks, so every conversation lands in one history.</li>
+          <li><b>An AI voice-calling workflow</b> on Vapi that creates new leads, recognises returning ones and resumes with full context.</li>
+          <li><b>An advisor panel</b> that drafts emails, SMS and call scripts from live CRM data, with every action stored for audit.</li>
+          <li><b>A lead scoring service</b> that ranks leads from multiple signals into a prioritised outreach queue.</li>
+          <li><b>Reliability work:</b> OAuth token refresh, deduplication, idempotent updates, consent checks, APScheduler scans and n8n pipelines.</li>
+        </ul>
+      </section>
+
+      <section class="panel station" id="s-agent">
+        <p class="stop-no">Stop 6 of 7 · project</p>
+        <div class="badges" data-lines="ai"></div>
+        <h2>AI product manager agent</h2>
+        <p class="meta">Side project · Python, LangChain, LangGraph</p>
+        <p>A stateful, multi-step agent that plans product research, runs it against external APIs and pulls the findings together.</p>
+        <ul class="facts">
+          <li>Plan, execute, synthesize, then learn: each run feeds the next.</li>
+          <li>Structured logging so every step can be traced and improved.</li>
+        </ul>
+      </section>
+
+      <section class="panel station" id="s-etl">
+        <p class="stop-no">Stop 7 of 7 · project</p>
+        <div class="badges" data-lines="data"></div>
+        <h2>ETL &amp; reporting pipeline</h2>
+        <p class="meta">Side project · Python, Pandas, SQL</p>
+        <p>A config-driven pipeline that ingests data, flags nulls, duplicates and outliers, transforms what's left and generates reports.</p>
+        <ul class="facts">
+          <li>Validated with multi-table SQL using CTEs and window functions.</li>
+        </ul>
+      </section>
+
+      <section class="panel contact" id="contact">
+        <p class="eyebrow">End of the line</p>
+        <h2>Next stop:<br>your team</h2>
+        <p class="panel-lede">I'm open to software developer roles in backend, APIs and AI agents. Change here for email or GitHub.</p>
         <div class="actions">
-          <a class="btn btn-ok" href="mailto:prakharchauhan435@gmail.com">Email me</a>
+          <a class="btn btn-ink" href="mailto:prakharchauhan435@gmail.com">prakharchauhan435@gmail.com</a>
           <a class="btn btn-line" href="https://github.com/prakhargit862" target="_blank" rel="noopener">GitHub</a>
         </div>
         <footer class="foot">© 2026 Prakhar Chauhan · Delhi, India</footer>
