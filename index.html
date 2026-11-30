@@ -4,242 +4,235 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Prakhar Chauhan · Zoho CRM &amp; API Integration Developer</title>
-  <meta name="description" content="Prakhar Chauhan builds Zoho CRM integrations, REST APIs and workflow automation that keep student, lead and voice-call data in sync across systems.">
+  <meta name="description" content="Prakhar Chauhan builds Zoho CRM integrations, REST APIs and workflow automation. Explore his work as a live solar system of connected systems.">
   <meta property="og:title" content="Prakhar Chauhan · Zoho CRM & API Integration Developer">
-  <meta property="og:description" content="Zoho CRM, REST APIs, OAuth 2.0, webhooks and n8n automation: integrations that keep every system in sync.">
+  <meta property="og:description" content="A live solar system of the systems Prakhar connects: Zoho CRM, Canvas LMS, Vapi voice, n8n, email, SMS and lead scoring.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#EEF1EC">
+  <meta name="theme-color" content="#05070E">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..800&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+  <canvas id="sky" aria-hidden="true"></canvas>
 
   <header class="top">
     <a class="mark" href="#top" aria-label="Prakhar Chauhan, back to top">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="18" cy="22" r="7"/><circle cx="46" cy="22" r="7"/><circle cx="32" cy="44" r="7"/><path d="M18 22L32 44L46 22"/></svg>
+      <svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="20" rx="17" ry="7" transform="rotate(-18 20 20)"/><circle cx="20" cy="20" r="5.5" class="m-sun"/><circle cx="35" cy="15" r="2.6" class="m-planet"/></svg>
       <span>Prakhar Chauhan</span>
     </a>
     <nav aria-label="Sections">
       <a href="#work">Experience</a>
       <a href="#projects">Projects</a>
       <a href="#skills">Skills</a>
-      <a href="#contact" class="nav-cta">Get in touch</a>
+      <a href="#contact" class="nav-cta">Contact</a>
     </nav>
   </header>
 
+  <!-- Section rail: where you are in the system -->
+  <nav class="rail" aria-label="Page position">
+    <a href="#top" data-sec="top"><i></i><span>Core</span></a>
+    <a href="#work" data-sec="work"><i></i><span>Mission log</span></a>
+    <a href="#projects" data-sec="projects"><i></i><span>Probes</span></a>
+    <a href="#skills" data-sec="skills"><i></i><span>Constellations</span></a>
+    <a href="#contact" data-sec="contact"><i></i><span>Signal</span></a>
+  </nav>
+
   <main id="main">
-    <!-- HERO: the live integration map -->
+    <!-- HERO: a live solar system of integrations -->
     <section class="hero" id="top">
+      <canvas id="system" aria-label="Animated solar system. The sun is a FastAPI core; the planets are Zoho CRM, Canvas LMS, Vapi voice, n8n, Email, SMS and Lead scoring, with data comets travelling between them." role="img"></canvas>
+
       <div class="hero-copy">
-        <p class="kicker"><span class="live-dot" aria-hidden="true"></span>Zoho CRM Developer · API Integrations &amp; Automation</p>
-        <h1 class="name">Prakhar<br>Chauhan</h1>
-        <p class="lede">I connect the systems a team already runs on (Zoho CRM, learning platforms, voice calling, email and SMS) so every lead and every conversation lives in one record, and nobody copies data by hand.</p>
+        <p class="kicker"><span class="beacon" aria-hidden="true"></span>Zoho CRM developer working on API integrations and automation</p>
+        <h1 class="name"><span>Prakhar</span><span>Chauhan</span></h1>
+        <p class="lede">Every team runs on a handful of systems that orbit the same customer. I build the gravity between them, so a lead, a call or a message lands in one record instead of seven.</p>
         <div class="hero-actions">
-          <a class="btn btn-ink" href="mailto:prakharchauhan435@gmail.com">Email me</a>
-          <a class="btn btn-line" href="#work">See what I've built</a>
+          <a class="btn btn-sun" href="mailto:prakharchauhan435@gmail.com">Email me</a>
+          <a class="btn btn-line" href="#work">See the mission log</a>
         </div>
-        <dl class="facts">
-          <div><dt>Based in</dt><dd>Delhi, India</dd></div>
-          <div><dt>Now</dt><dd>AI &amp; Backend intern at Edmo</dd></div>
-          <div><dt>Degree</dt><dd>B.Tech CSE, VIT ’26</dd></div>
-        </dl>
       </div>
 
-      <figure class="map" aria-label="Interactive diagram of systems Prakhar has integrated">
-        <div class="map-head">
-          <span>integration map</span>
-          <span class="map-hint">hover a system</span>
+      <aside class="hud" aria-live="polite">
+        <div class="hud-card" id="planetCard">
+          <p class="hud-eyebrow" id="pcKind">The core</p>
+          <h2 id="pcTitle">FastAPI services</h2>
+          <p id="pcText">Python services at the centre of everything: they receive webhooks, refresh OAuth tokens and keep every system in step.</p>
+          <p class="hud-tip">Hover or tap a planet. Drag to turn the system.</p>
         </div>
-        <svg class="map-svg" viewBox="0 0 560 420" role="img" aria-labelledby="mapTitle">
-          <title id="mapTitle">FastAPI services at the centre, connected to Zoho CRM, Canvas LMS, Vapi voice, Email, SMS, n8n and a lead scoring service</title>
-          <defs>
-            <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" class="dot"/></pattern>
-          </defs>
-          <rect width="560" height="420" fill="url(#dots)"/>
-          <g id="edges"></g>
-          <g id="packets"></g>
-          <g id="nodes"></g>
-        </svg>
-        <div class="node-card" id="nodeCard" aria-live="polite">
-          <strong id="ncTitle">FastAPI services</strong>
-          <span id="ncText">The hub. Python services that receive webhooks, refresh OAuth tokens and keep every system in step.</span>
-        </div>
-        <ol class="log" id="log" aria-label="Example integration events"></ol>
-      </figure>
+        <ol class="hud-log" id="hudLog" aria-label="Live integration events"></ol>
+      </aside>
+
+      <a class="scroll-cue" href="#telemetry" aria-label="Scroll to read more"><span></span></a>
     </section>
 
-    <!-- NUMBERS THAT ARE TRUE -->
-    <section class="strip" aria-label="Highlights">
-      <div><b>2</b><span>student copilots shipped on Zoho CRM + Canvas LMS</span></div>
-      <div><b>6+</b><span>systems connected through REST, OAuth 2.0 and webhooks</span></div>
-      <div><b>90%+</b><span>of documentation deliverables accepted without revision</span></div>
+    <!-- TELEMETRY -->
+    <section class="telemetry" id="telemetry" aria-label="Highlights">
+      <div><b data-count="2">2</b><span>student copilots shipped on Zoho CRM and Canvas LMS</span></div>
+      <div><b data-count="6" data-suffix="+">6+</b><span>systems connected through REST, OAuth 2.0 and webhooks</span></div>
+      <div><b data-count="90" data-suffix="%+">90%+</b><span>of documentation deliverables accepted without revision</span></div>
       <div><b>AI-900</b><span>Microsoft Azure AI Fundamentals certified</span></div>
     </section>
 
-    <!-- EXPERIENCE -->
+    <!-- EXPERIENCE: mission log -->
     <section class="section" id="work">
-      <div class="section-head">
-        <h2>Experience</h2>
-        <p>Most of my work happens where one system hands data to another. That's usually where things break, so it's where I like to work.</p>
-      </div>
+      <header class="section-head">
+        <p class="sec-num">Experience, newest first</p>
+        <h2>Mission log</h2>
+        <p class="sec-lede">Most of my work happens at the handoff, where one system passes data to the next. That's where things tend to break, so that's where I like to be.</p>
+      </header>
 
-      <ol class="timeline">
-        <li class="role role-main">
-          <div class="when"><time>May 2026</time> – <span>Present</span></div>
-          <div class="role-body">
+      <div class="log-wrap">
+        <div class="trajectory" aria-hidden="true"><span class="traj-fill"></span><span class="craft"></span></div>
+        <ol class="missions">
+          <li class="mission mission-main">
+            <div class="m-meta"><span class="m-date">May 2026 – now</span><span class="m-status">In orbit</span></div>
             <h3>Product Research Intern, AI &amp; Backend Engineering</h3>
-            <p class="org">Edmo · Noida, India (onsite)</p>
-            <div class="builds">
-              <article class="build">
+            <p class="m-org">Edmo · Noida, India</p>
+            <div class="payloads">
+              <article class="payload payload-wide">
                 <h4>Two student copilots</h4>
-                <p>Python and FastAPI services that integrate Zoho CRM and Canvas LMS through Zoho APIs, webhooks and OAuth 2.0 secured REST APIs. Every student conversation syncs to the Zoho lead record and the LMS, so there's one interaction history across systems.</p>
+                <p>Python and FastAPI services that join Zoho CRM and Canvas LMS through Zoho APIs, webhooks and OAuth 2.0 secured REST APIs. Every student conversation syncs to the Zoho lead record and the LMS, so there's one interaction history across both.</p>
                 <ul class="tags"><li>FastAPI</li><li>Zoho CRM API</li><li>Canvas LMS</li><li>OAuth 2.0</li></ul>
               </article>
-              <article class="build">
-                <h4>Voice-calling admissions workflow</h4>
-                <p>A CRM-integrated flow with Vapi voice calling that creates new leads in Zoho, recognises returning leads and picks the conversation back up with full cross-channel context.</p>
-                <ul class="tags"><li>Vapi</li><li>Webhooks</li><li>Lead management</li></ul>
+              <article class="payload">
+                <h4>Voice-calling admissions flow</h4>
+                <p>Vapi voice calls that create new leads in Zoho, recognise returning ones and pick the conversation back up with full cross-channel context.</p>
+                <ul class="tags"><li>Vapi</li><li>Webhooks</li></ul>
               </article>
-              <article class="build">
+              <article class="payload">
                 <h4>Advisor panel inside Zoho CRM</h4>
-                <p>Reads live lead data to draft emails, SMS and call scripts for advisors, with every action stored for audit and follow-up.</p>
-                <ul class="tags"><li>Embedded in Zoho CRM</li><li>Email / SMS</li><li>Audit trail</li></ul>
+                <p>Reads live lead data to draft emails, SMS and call scripts for advisors, and stores every action for audit and follow-up.</p>
+                <ul class="tags"><li>Zoho CRM</li><li>Email / SMS</li></ul>
               </article>
-              <article class="build">
+              <article class="payload">
                 <h4>Lead scoring service</h4>
                 <p>Scores and re-scores CRM leads from multiple signals to drive a prioritised outreach queue.</p>
                 <ul class="tags"><li>Python</li><li>Scheduled jobs</li></ul>
               </article>
+              <article class="payload">
+                <h4>Reliability work</h4>
+                <p>OAuth token refresh, deduplication, idempotent updates, consent and contact-window checks, and APScheduler scans that keep CRM data accurate. Recurring pipelines automated in n8n.</p>
+                <ul class="tags"><li>n8n</li><li>APScheduler</li></ul>
+              </article>
             </div>
-            <ul class="also">
-              <li>Fixed API, authentication, data-mapping and sync issues, including OAuth token refresh, deduplication and idempotent updates.</li>
-              <li>Added validation, consent and contact-window checks, plus scheduled background scans (APScheduler) that keep CRM data accurate and outbound messages reliable.</li>
-              <li>Automated recurring data pipelines and cross-team processes with n8n, working with stakeholders from requirements through testing and deployment.</li>
-            </ul>
-          </div>
-        </li>
+          </li>
 
-        <li class="role">
-          <div class="when"><time>Feb 2026</time> – <span>Mar 2026</span></div>
-          <div class="role-body">
+          <li class="mission">
+            <div class="m-meta"><span class="m-date">Feb – Mar 2026</span><span class="m-status">Complete</span></div>
             <h3>Technical Writer Intern</h3>
-            <p class="org">Maticlane Private Limited · Remote</p>
+            <p class="m-org">Maticlane Private Limited · Remote</p>
             <p>Wrote technical documentation and analytical reports with careful QA. More than 90% of deliverables were accepted without revision.</p>
-          </div>
-        </li>
+          </li>
 
-        <li class="role">
-          <div class="when"><time>May 2025</time> – <span>Dec 2025</span></div>
-          <div class="role-body">
+          <li class="mission">
+            <div class="m-meta"><span class="m-date">May – Dec 2025</span><span class="m-status">Complete</span></div>
             <h3>Data Researcher &amp; Content Analyst</h3>
-            <p class="org">Allrounder.ai · Remote</p>
+            <p class="m-org">Allrounder.ai · Remote</p>
             <p>Combined data from multiple sources into structured performance reports and tracked KPIs across content verticals with the marketing and strategy teams.</p>
-          </div>
-        </li>
+          </li>
 
-        <li class="role">
-          <div class="when"><time>Aug 2024</time> – <span>Oct 2024</span></div>
-          <div class="role-body">
+          <li class="mission">
+            <div class="m-meta"><span class="m-date">Aug – Oct 2024</span><span class="m-status">Complete</span></div>
             <h3>Machine Learning Intern</h3>
-            <p class="org">Krutanic · Remote</p>
-            <p>Built end-to-end Python pipelines with Pandas and Scikit-learn, and compared Logistic Regression, Random Forest and Gradient Boosting models using cross-validation and hyperparameter tuning.</p>
-          </div>
-        </li>
-      </ol>
+            <p class="m-org">Krutanic · Remote</p>
+            <p>Built end-to-end Python pipelines with Pandas and Scikit-learn, and compared Logistic Regression, Random Forest and Gradient Boosting models with cross-validation and hyperparameter tuning.</p>
+          </li>
+        </ol>
+      </div>
     </section>
 
-    <!-- PROJECTS -->
+    <!-- PROJECTS: probes -->
     <section class="section" id="projects">
-      <div class="section-head">
-        <h2>Projects</h2>
-        <p>Two builds outside work. Each one is a pipeline, so here's how the data moves through it.</p>
-      </div>
+      <header class="section-head">
+        <p class="sec-num">Projects</p>
+        <h2>Probes</h2>
+        <p class="sec-lede">Two builds outside work. Both are pipelines, so each one is shown running.</p>
+      </header>
 
-      <div class="projects">
-        <article class="project">
-          <div class="flow" aria-label="Pipeline stages: ingest, detect, transform, report">
-            <span class="stage">Ingest</span><i></i>
-            <span class="stage">Detect anomalies</span><i></i>
-            <span class="stage">Transform</span><i></i>
-            <span class="stage stage-end">Report</span>
+      <div class="probes">
+        <article class="probe">
+          <div class="probe-view">
+            <canvas class="probe-canvas" data-probe="etl" aria-label="Animation: records flow through ingest, anomaly detection, transform and report stages. Anomalies are ejected; clean records become report bars." role="img"></canvas>
           </div>
-          <h3>Automated ETL &amp; reporting pipeline</h3>
-          <p>A config-driven pipeline that ingests data, flags nulls, duplicates and outliers, transforms it and generates reports, all checked with multi-table SQL queries using CTEs and window functions.</p>
-          <pre class="snippet" aria-label="Example SQL"><code><span class="k">WITH</span> ranked <span class="k">AS</span> (
-  <span class="k">SELECT</span> lead_id, score,
-    <span class="f">ROW_NUMBER</span>() <span class="k">OVER</span> (
-      <span class="k">PARTITION BY</span> source
-      <span class="k">ORDER BY</span> score <span class="k">DESC</span>) <span class="k">AS</span> rn
-  <span class="k">FROM</span> leads)
-<span class="k">SELECT</span> * <span class="k">FROM</span> ranked <span class="k">WHERE</span> rn &lt;= <span class="n">10</span>;</code></pre>
-          <ul class="tags"><li>Python</li><li>Pandas</li><li>SQL</li></ul>
+          <div class="probe-body">
+            <h3>Automated ETL &amp; reporting pipeline</h3>
+            <p>A config-driven pipeline that ingests data, flags nulls, duplicates and outliers, transforms what's left and generates reports. Every step is checked with multi-table SQL using CTEs and window functions.</p>
+            <ul class="tags"><li>Python</li><li>Pandas</li><li>SQL</li></ul>
+          </div>
         </article>
 
-        <article class="project">
-          <div class="flow" aria-label="Agent loop: plan, execute, synthesize, feedback">
-            <span class="stage">Plan</span><i></i>
-            <span class="stage">Execute</span><i></i>
-            <span class="stage">Synthesize</span><i class="loop"></i>
-            <span class="stage stage-end">Learn from feedback</span>
+        <article class="probe">
+          <div class="probe-view">
+            <canvas class="probe-canvas" data-probe="agent" aria-label="Animation: a satellite orbits through plan, execute, synthesize and learn stations, then feeds back into the next plan." role="img"></canvas>
           </div>
-          <h3>AI product manager agent</h3>
-          <p>A stateful, multi-step agent that plans product research, runs it against external APIs and pulls the findings together, with structured logging and feedback loops so each run improves the next.</p>
-          <pre class="snippet" aria-label="Example agent graph"><code>graph = <span class="f">StateGraph</span>(ResearchState)
-graph.<span class="f">add_node</span>(<span class="s">"plan"</span>, plan_research)
-graph.<span class="f">add_node</span>(<span class="s">"execute"</span>, call_apis)
-graph.<span class="f">add_node</span>(<span class="s">"synthesize"</span>, write_brief)
-graph.<span class="f">add_edge</span>(<span class="s">"plan"</span>, <span class="s">"execute"</span>)</code></pre>
-          <ul class="tags"><li>Python</li><li>LangChain</li><li>LangGraph</li><li>REST APIs</li></ul>
+          <div class="probe-body">
+            <h3>AI product manager agent</h3>
+            <p>A stateful, multi-step agent that plans product research, runs it against external APIs and pulls the findings together. Structured logging and feedback loops make each run better than the last.</p>
+            <ul class="tags"><li>Python</li><li>LangChain</li><li>LangGraph</li><li>REST APIs</li></ul>
+          </div>
         </article>
       </div>
     </section>
 
-    <!-- SKILLS -->
+    <!-- SKILLS: constellations -->
     <section class="section" id="skills">
-      <div class="section-head">
-        <h2>Skills</h2>
-        <p>Grouped by the job they do.</p>
+      <header class="section-head">
+        <p class="sec-num">Skills</p>
+        <h2>Constellations</h2>
+        <p class="sec-lede">Each constellation is one kind of work. Point at one to read its stars.</p>
+      </header>
+
+      <div class="sky-map">
+        <svg id="constellations" viewBox="0 0 1000 560" role="img" aria-label="Star map of skill groups"></svg>
+        <div class="star-panel" aria-live="polite">
+          <ul class="const-list" id="constList"></ul>
+          <div class="star-read" id="starRead">
+            <h3 id="srTitle">Zoho</h3>
+            <p id="srText"></p>
+          </div>
+        </div>
       </div>
-      <div class="skills">
-        <div class="skill-group"><h3>Zoho</h3><p>Zoho CRM, Zoho CRM APIs, Zoho OAuth 2.0, Zoho Webhooks, CRM workflows and automation, lead management</p></div>
-        <div class="skill-group"><h3>APIs &amp; integrations</h3><p>REST APIs, JSON, OAuth 2.0, webhooks, third-party integrations, Postman, data mapping, data sync, Canvas LMS, Vapi, Email/SMS</p></div>
-        <div class="skill-group"><h3>Automation</h3><p>n8n, workflow and process automation, scheduled background jobs (APScheduler)</p></div>
-        <div class="skill-group"><h3>Programming</h3><p>Python, FastAPI, JavaScript, HTML, CSS, Java, C</p></div>
-        <div class="skill-group"><h3>Databases</h3><p>SQL, SQLite, joins, CTEs, window functions, relational schema design</p></div>
-        <div class="skill-group"><h3>Ways of working</h3><p>Git, Linux, debugging, testing, technical documentation, requirement analysis, SDLC</p></div>
+
+      <div class="launches">
+        <h3 class="launch-title">Launch record</h3>
+        <ol>
+          <li><span class="l-year">2026</span><span class="l-what">B.Tech, Computer Science</span><span class="l-where">VIT University, Vellore</span></li>
+          <li><span class="l-year">Now</span><span class="l-what">B.Sc, Data Science &amp; Programming</span><span class="l-where">IIT Madras, parallel degree</span></li>
+          <li><span class="l-year">2026</span><span class="l-what">Azure AI Fundamentals (AI-900)</span><span class="l-where">Microsoft</span></li>
+        </ol>
       </div>
     </section>
 
-    <!-- EDUCATION -->
-    <section class="section" id="education">
-      <div class="section-head">
-        <h2>Education &amp; certification</h2>
-      </div>
-      <div class="edu">
-        <div class="edu-item"><h3>B.Tech, Computer Science</h3><p>VIT University, Vellore</p><span>Graduated 2026</span></div>
-        <div class="edu-item"><h3>B.Sc, Data Science &amp; Programming</h3><p>IIT Madras · parallel degree</p><span>In progress</span></div>
-        <div class="edu-item"><h3>Azure AI Fundamentals (AI-900)</h3><p>Microsoft</p><span>2026</span></div>
-      </div>
-    </section>
-
-    <!-- CONTACT -->
+    <!-- CONTACT: signal -->
     <section class="contact" id="contact">
-      <h2>Have systems that don't talk to each other?</h2>
-      <p>I'm open to roles in Zoho CRM development, API integrations and automation. The quickest way to reach me is email.</p>
-      <div class="contact-actions">
-        <a class="btn btn-paper" href="mailto:prakharchauhan435@gmail.com">prakharchauhan435@gmail.com</a>
-        <a class="btn btn-ghost" href="https://github.com/prakhargit862" target="_blank" rel="noopener">GitHub</a>
+      <div class="dish" aria-hidden="true">
+        <svg viewBox="0 0 320 260">
+          <g class="waves"><path d="M196 70a40 40 0 0 1 34 34"/><path d="M200 46a64 64 0 0 1 54 54"/><path d="M204 22a88 88 0 0 1 74 74"/></g>
+          <path class="dish-bowl" d="M70 70 A110 110 0 0 0 200 200 Z"/>
+          <line class="dish-arm" x1="135" y1="135" x2="188" y2="82"/>
+          <circle class="dish-feed" cx="190" cy="80" r="6"/>
+          <path class="dish-mount" d="M112 168 L92 236 H168 L148 176"/>
+          <line class="dish-ground" x1="40" y1="236" x2="280" y2="236"/>
+        </svg>
+      </div>
+      <div class="contact-copy">
+        <h2>Send a signal</h2>
+        <p>Have systems that don't talk to each other? I'm open to roles in Zoho CRM development, API integrations and automation. Email reaches me fastest.</p>
+        <div class="contact-actions">
+          <a class="btn btn-sun" href="mailto:prakharchauhan435@gmail.com">prakharchauhan435@gmail.com</a>
+          <a class="btn btn-line" href="https://github.com/prakhargit862" target="_blank" rel="noopener">GitHub</a>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="foot">
     <span>© 2026 Prakhar Chauhan</span>
-    <span>Delhi, India</span>
+    <span>Delhi, India · 28.61° N, 77.21° E</span>
   </footer>
 
   <script src="main.js" defer></script>
