@@ -25,6 +25,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <canvas id="scene" aria-hidden="true"></canvas>
   <div class="cab" aria-hidden="true">
+    <canvas class="cab-rain"></canvas>
     <div class="cab-top"></div>
     <div class="cab-pillar cab-l"></div>
     <div class="cab-pillar cab-r"></div>
@@ -62,6 +63,12 @@
       <button class="snd" id="sndBtn" type="button" aria-pressed="false" aria-label="Sound"><span class="snd-ico" aria-hidden="true"><i></i><i></i><i></i></span><span class="lbl">Sound</span></button>
     </div>
   </header>
+
+  <!-- live strip: the visitor's own time and weather, and recent GitHub commits -->
+  <div class="live" id="live">
+    <button class="lv-row" id="liveTime" type="button" title="Switch between your live time and a preview of night, dawn, day and dusk"><span class="lv-dot" aria-hidden="true"></span><span class="lv-txt">Your time</span></button>
+    <a class="lv-row lv-gh" id="liveGh" href="https://github.com/prakhargit862" target="_blank" rel="noopener" hidden><span class="lv-sq" aria-hidden="true"></span><span class="lv-txt"></span></a>
+  </div>
 
   <!-- route strip: one dot per station, the train slides along it -->
   <nav class="route" id="route" aria-label="Stations"></nav>

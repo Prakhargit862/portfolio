@@ -1,5 +1,5 @@
 // Prakhar Chauhan · portfolio
-// A 3D metro ride through a city, from dusk through the night to dawn.
+// A 3D metro ride through a live city: lit by the visitor's own time and weather.
 // Scrolling drives the train; every station is a role or project, and each
 // platform's light beams are the skills used there. They switch on as you pass.
 import * as THREE from 'three';
@@ -232,7 +232,11 @@ function makeAudio() {
   const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 170; nf.Q.value = 0.8;
   const rumble = ctx.createGain(); rumble.gain.value = 0;
   noise.connect(nf); nf.connect(rumble); rumble.connect(master); noise.start();
-  return { ctx, master, hum, rumble, o1, o2 };
+  const noise2 = ctx.createBufferSource(); noise2.buffer = buf; noise2.loop = true;
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1400;
+  const rainG = ctx.createGain(); rainG.gain.value = 0;
+  noise2.connect(hp); hp.connect(rainG); rainG.connect(master); noise2.start(0, 0.37);
+  return { ctx, master, hum, rumble, o1, o2, rainG, buf };
 }
 function chime() {
   if (!audio || !soundOn) return;
@@ -243,6 +247,15 @@ function chime() {
     g.gain.setValueAtTime(0, t + dt); g.gain.linearRampToValueAtTime(0.32, t + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 1.4);
     o.connect(g); g.connect(master); o.start(t + dt); o.stop(t + dt + 1.5);
   });
+}
+function thunder() {
+  if (!audio || !soundOn) return;
+  const { ctx, master, buf } = audio, t = ctx.currentTime + 0.4 + Math.random() * 1.2;
+  const s = ctx.createBufferSource(); s.buffer = buf;
+  const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 140;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.9, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.8);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 3);
 }
 sndBtn.addEventListener('click', () => {
   if (!audio) audio = makeAudio();
@@ -258,7 +271,123 @@ function soundFrame(speedN) {
   audio.rumble.gain.setTargetAtTime(speedN * 0.32, t, 0.1);
   audio.o1.frequency.setTargetAtTime(40 + speedN * 34, t, 0.1);
   audio.o2.frequency.setTargetAtTime(80 + speedN * 68, t, 0.1);
+  audio.rainG.gain.setTargetAtTime(live.weather.rain * 0.06, t, 0.3);
 }
+
+/* =========================================================
+   Live city: the visitor's own time and weather, and my GitHub commits as trains
+   (URL overrides for previews: ?hour=21, ?weather=rain|storm|snow|fog|cloudy|clear, ?gh=off)
+   ========================================================= */
+const QS = new URLSearchParams(location.search);
+const live = {
+  hourOverride: QS.has('hour') ? clamp(parseFloat(QS.get('hour')) || 0, 0, 23.99) : null,
+  preview: 0,
+  weather: { kind: 'clear', label: '', temp: null, city: '', cloud: 0, rain: 0, snow: 0, fog: 0, storm: 0 },
+  commits: [], trainCount: 0,
+};
+let onWeather = () => {}, onCommits = () => {};
+const PREVIEWS = [null, ['night', 23], ['dawn', 6.6], ['day', 13], ['dusk', 18.6]];
+function hourNow() {
+  if (live.preview) return PREVIEWS[live.preview][1];
+  if (live.hourOverride !== null) return live.hourOverride;
+  const d = new Date(); return d.getHours() + d.getMinutes() / 60;
+}
+const WEATHER_NAMES = { clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Overcast', fog: 'Foggy', drizzle: 'Drizzle', rain: 'Rain', snow: 'Snow', storm: 'Thunderstorm' };
+function wmo(c) {
+  if (c === 0) return ['clear', 'Clear'];
+  if (c <= 2) return ['partly', 'Partly cloudy'];
+  if (c === 3) return ['cloudy', 'Overcast'];
+  if (c === 45 || c === 48) return ['fog', 'Foggy'];
+  if (c >= 51 && c <= 57) return ['drizzle', 'Drizzle'];
+  if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return ['rain', c === 65 || c === 82 ? 'Heavy rain' : 'Rain'];
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ['snow', 'Snow'];
+  if (c >= 95) return ['storm', 'Thunderstorm'];
+  return ['cloudy', 'Cloudy'];
+}
+function applyWeather(kind, label, temp, city) {
+  const w = live.weather;
+  Object.assign(w, { kind, label, temp, city, cloud: 0, rain: 0, snow: 0, fog: 0, storm: 0 });
+  if (kind === 'partly') w.cloud = 0.35;
+  if (kind === 'cloudy') w.cloud = 0.8;
+  if (kind === 'fog') { w.cloud = 0.7; w.fog = 1; }
+  if (kind === 'drizzle') { w.cloud = 0.75; w.rain = 0.35; }
+  if (kind === 'rain') { w.cloud = 0.85; w.rain = label === 'Heavy rain' ? 1 : 0.7; }
+  if (kind === 'snow') { w.cloud = 0.8; w.snow = 1; }
+  if (kind === 'storm') { w.cloud = 0.95; w.rain = 1; w.storm = 1; }
+  renderLive(); onWeather();
+}
+function timedFetch(url, ms = 5000) {
+  const c = new AbortController(), id = setTimeout(() => c.abort(), ms);
+  return fetch(url, { signal: c.signal }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).finally(() => clearTimeout(id));
+}
+const cache = {
+  get(k) { try { const v = JSON.parse(sessionStorage.getItem(k)); return v && Date.now() - v.t < 30 * 60e3 ? v.d : null; } catch (e) { return null; } },
+  set(k, d) { try { sessionStorage.setItem(k, JSON.stringify({ t: Date.now(), d })); } catch (e) {} },
+};
+async function loadWeather() {
+  const forced = QS.get('weather');
+  if (forced) { const k = WEATHER_NAMES[forced] ? forced : 'clear'; applyWeather(k, WEATHER_NAMES[k], null, ''); return; }
+  let d = cache.get('pc-weather');
+  if (!d) {
+    try {
+      // city-level location from the visitor's IP, then the current weather there
+      const geo = await timedFetch('https://get.geojs.io/v1/ip/geo.json');
+      const lat = parseFloat(geo.latitude), lon = parseFloat(geo.longitude);
+      if (!isFinite(lat) || !isFinite(lon)) return;
+      const wx = await timedFetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=weather_code,temperature_2m`);
+      d = { code: wx.current.weather_code, temp: Math.round(wx.current.temperature_2m), city: geo.city || '' };
+      cache.set('pc-weather', d);
+    } catch (e) { return; }
+  }
+  const [kind, label] = wmo(d.code);
+  applyWeather(kind, label, d.temp, d.city);
+}
+async function loadCommits() {
+  if (QS.get('gh') === 'off') return;
+  let list = cache.get('pc-commits');
+  if (!list) {
+    try {
+      const ev = await timedFetch('https://api.github.com/users/Prakhargit862/events/public?per_page=100');
+      list = [];
+      (Array.isArray(ev) ? ev : []).forEach(e => {
+        if (e.type !== 'PushEvent') return;
+        const repo = (e.repo && e.repo.name || '').split('/')[1] || 'repo';
+        const cs = (e.payload && e.payload.commits) || [];
+        if (cs.length) cs.forEach(c => list.push({ repo, msg: (c.message || '').split('\n')[0].slice(0, 90), at: e.created_at }));
+        else list.push({ repo, msg: 'Pushed to ' + ((e.payload && e.payload.ref) || 'main').replace('refs/heads/', ''), at: e.created_at });
+      });
+      list = list.slice(0, 40);
+      cache.set('pc-commits', list);
+    } catch (e) { return; }
+  }
+  live.commits = list;
+  const recent = list.filter(c => Date.now() - Date.parse(c.at) < 14 * 864e5).length;
+  live.trainCount = list.length ? Math.min(8, Math.max(1, recent || Math.min(3, list.length))) : 0;
+  renderLive(); onCommits();
+}
+const liveTime = document.getElementById('liveTime'), liveGh = document.getElementById('liveGh');
+const fmtHour = h => String(Math.floor(h)).padStart(2, '0') + ':' + String(Math.floor((h % 1) * 60)).padStart(2, '0');
+function ago(iso) {
+  const s = (Date.now() - Date.parse(iso)) / 1000;
+  if (s < 3600) return Math.max(1, Math.round(s / 60)) + 'm ago';
+  if (s < 86400) return Math.round(s / 3600) + 'h ago';
+  return Math.round(s / 86400) + 'd ago';
+}
+function renderLive() {
+  const w = live.weather, parts = [];
+  parts.push(live.preview ? 'Showing ' + PREVIEWS[live.preview][0] : 'Your time ' + fmtHour(hourNow()));
+  if (!live.preview && w.city) parts.push(w.city);
+  if (w.label) parts.push(w.label + (w.temp !== null ? ', ' + w.temp + '°' : ''));
+  liveTime.lastElementChild.textContent = parts.join(' · ');
+  if (live.trainCount) {
+    liveGh.hidden = false;
+    liveGh.lastElementChild.textContent = `${live.trainCount} commit train${live.trainCount > 1 ? 's' : ''} · latest in ${live.commits[0].repo}, ${ago(live.commits[0].at)}`;
+    liveGh.title = 'Latest commit: ' + live.commits[0].msg;
+  }
+}
+liveTime.addEventListener('click', () => { live.preview = (live.preview + 1) % PREVIEWS.length; renderLive(); });
+setInterval(renderLive, 30e3);
+renderLive(); loadWeather(); loadCommits();
 
 /* =========================================================
    3D scene
@@ -292,7 +421,8 @@ function build() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x2c2546, mobile ? 0.0062 : 0.0052);
+  const baseFog = mobile ? 0.0062 : 0.0052;
+  scene.fog = new THREE.FogExp2(0x2c2546, baseFog);
   const baseFov = mobile ? 62 : 48;
   const camera = new THREE.PerspectiveCamera(baseFov, innerWidth / innerHeight, 0.5, 2600);
   const up = new THREE.Vector3(0, 1, 0);
@@ -328,6 +458,16 @@ function build() {
     { top: C('#1f2e68'), mid: C('#8a70a8'), low: C('#ffc28c'), fog: C('#4b3d60'), sunC: C('#ffd3aa'), disc: C('#ffe2b8'), hemi: 1.3, sunI: 1.9, win: 0.4, stars: 0.12, sunY: 110 },
   ];
   const tmpC = new THREE.Color();
+  // the sky follows the visitor's own clock: night, dawn, day and dusk keyframes
+  const SKY = {
+    dusk: PHASES[0], night: PHASES[1], dawn: PHASES[2],
+    day: { top: C('#2f6fc4'), mid: C('#86b8e6'), low: C('#d9e9f5'), fog: C('#9fb6cf'), sunC: C('#fff1dc'), disc: C('#fff8ea'), hemi: 1.7, sunI: 2.4, win: 0.12, stars: 0, sunY: 300 },
+  };
+  const TOD = [[0, 'night'], [5, 'night'], [6.5, 'dawn'], [8.5, 'day'], [16.5, 'day'], [18.6, 'dusk'], [20.2, 'night'], [24, 'night']];
+  const LIGHT = { night: 0, dawn: 0.5, dusk: 0.5, day: 1 };
+  const grayDay = C('#6b7385'), grayNight = C('#191b25'), flashC = C('#d9deff');
+  const towerNight = C('#232842'), towerDay = C('#5d6782'), groundNight = C('#15162a'), groundDay = C('#3b4054');
+  let bolt = 0, nextBolt = 3;
 
   // ---- ground and street grid
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.MeshStandardMaterial({ color: '#15162a', roughness: 1 }));
@@ -420,6 +560,20 @@ function build() {
     return { p, t, s: new THREE.Vector3().crossVectors(t, up).normalize() };
   };
 
+  // ---- the GitHub line: a glowing loop above the rooftops; each recent commit is a green train on it
+  const GH_Y = 24;
+  const ghCurve = new THREE.CatmullRomCurve3([
+    [-100, 72], [60, 64], [220, 78], [380, 64], [540, 80], [700, 66], [880, 74], [950, 115], [880, 160], [700, 168], [540, 152], [380, 168], [220, 154], [60, 168], [-100, 158], [-160, 115],
+  ].map(([x, z]) => new THREE.Vector3(x, GH_Y, z)), true, 'centripetal');
+  const ghSamples = ghCurve.getSpacedPoints(320);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(ghCurve, 640, 0.42, 8, true), new THREE.MeshBasicMaterial({ color: '#46e07a' })));
+  {
+    const n = Math.floor(ghCurve.getLength() / 30);
+    const pyl = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.45, 0.7, GH_Y, 8), ironMat, n);
+    for (let i = 0; i < n; i++) { const p = ghCurve.getPointAt(i / n); m4.makeTranslation(p.x, GH_Y / 2, p.z); pyl.setMatrixAt(i, m4); }
+    scene.add(pyl);
+  }
+
   // ---- city: instanced towers with lit windows, kept clear of the line
   function windowTexture() {
     const c = document.createElement('canvas'); c.width = 128; c.height = 512;
@@ -448,8 +602,11 @@ function build() {
       dmin = Math.sqrt(dmin);
       if (dmin < 26) continue;
       if (stationPts.some(sp => Math.hypot(sp.x - x, sp.z - z) < 40)) continue;
+      if (ghSamples.some(gp => (gp.x - x) ** 2 + (gp.z - z) ** 2 < 196)) continue;
       const far = clamp((dmin - 26) / 140, 0, 1);
-      const w = 6 + rnd() * 10, dpt = 6 + rnd() * 10, h = 6 + rnd() * 14 + far * (10 + rnd() * 70);
+      const w = 6 + rnd() * 10, dpt = 6 + rnd() * 10;
+      let h = 6 + rnd() * 14 + far * (10 + rnd() * 70);
+      if (z > 0 && z < 60) h = Math.min(h, GH_Y - 7); // keep the view to the GitHub line clear
       p4.set(x, 0, z); q4.setFromAxisAngle(up, (rnd() - 0.5) * 0.3);
       m4.compose(p4, q4, new THREE.Vector3(w, h, dpt)); towers.setMatrixAt(placed++, m4);
     }
@@ -650,6 +807,95 @@ function build() {
     fwGeo.attributes.position.needsUpdate = true; fwGeo.attributes.color.needsUpdate = true;
   }
 
+  // ---- weather particles around the camera: rain streaks or snowflakes
+  const RN = mobile ? 900 : 2200;
+  const wSeed = new Float32Array(RN * 3);
+  for (let i = 0; i < RN; i++) { wSeed[i * 3] = (rnd() - 0.5) * 70; wSeed[i * 3 + 1] = rnd() * 40; wSeed[i * 3 + 2] = (rnd() - 0.5) * 70; }
+  const rainPos = new Float32Array(RN * 6), rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.LineBasicMaterial({ color: '#b8c4ff', transparent: true, opacity: 0, depthWrite: false });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat); rainLines.frustumCulled = false; rainLines.visible = false; scene.add(rainLines);
+  const snowPos = new Float32Array(RN * 3), snowGeo = new THREE.BufferGeometry();
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snowMat = new THREE.PointsMaterial({ map: dot, color: '#ffffff', size: 0.45, transparent: true, opacity: 0, depthWrite: false });
+  const snow = new THREE.Points(snowGeo, snowMat); snow.frustumCulled = false; snow.visible = false; scene.add(snow);
+  function updateWeather(t, cam) {
+    const w = live.weather;
+    rainLines.visible = w.rain > 0 && !reduced; snow.visible = w.snow > 0 && !reduced;
+    if (rainLines.visible) {
+      rainMat.opacity = 0.25 + w.rain * 0.35;
+      for (let i = 0; i < RN; i++) {
+        const y = ((wSeed[i * 3 + 1] - t * 38) % 40 + 40) % 40 - 14;
+        const x = cam.x + wSeed[i * 3], z = cam.z + wSeed[i * 3 + 2], yy = cam.y + y, o = i * 6;
+        rainPos[o] = x; rainPos[o + 1] = yy; rainPos[o + 2] = z; rainPos[o + 3] = x + 0.2; rainPos[o + 4] = yy + 1.4; rainPos[o + 5] = z;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+    }
+    if (snow.visible) {
+      snowMat.opacity = 0.9;
+      for (let i = 0; i < RN; i++) {
+        const y = ((wSeed[i * 3 + 1] - t * 2.4) % 40 + 40) % 40 - 14, o = i * 3;
+        snowPos[o] = cam.x + wSeed[i * 3] + Math.sin(t * 0.8 + i) * 1.2; snowPos[o + 1] = cam.y + y; snowPos[o + 2] = cam.z + wSeed[i * 3 + 2] + Math.cos(t * 0.6 + i * 1.3) * 1.2;
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+    }
+  }
+  // wet surfaces: the deck and platforms turn glossy and catch the lights
+  onWeather = () => {
+    const wet = live.weather.rain > 0 || live.weather.snow > 0;
+    concrete.roughness = wet ? 0.32 : 0.85; concrete.metalness = wet ? 0.25 : 0;
+    platMat.roughness = wet ? 0.28 : 0.7; platMat.metalness = wet ? 0.2 : 0;
+    concrete.color.set(wet ? '#6f6f86' : '#8a8aa0');
+  };
+  onWeather();
+
+  // ---- commit trains on the GitHub line
+  const ghTrains = [];
+  const ghBody = new THREE.MeshBasicMaterial({ color: '#b8ffcc' });
+  const ghCarGeo = new RoundedBoxGeometry(3, 2.6, 8.5, 2, 0.8);
+  for (let i = 0; i < 8; i++) {
+    const cars = [0, 1].map(() => { const m = new THREE.Mesh(ghCarGeo, ghBody); m.visible = false; scene.add(m); return m; });
+    ghTrains.push({ cars, off: i / 8 + rnd() * 0.05, v: 0.009 + rnd() * 0.004 });
+  }
+  const ghLen = ghCurve.getLength();
+  onCommits = () => ghTrains.forEach((tr, i) => tr.cars.forEach(c => (c.visible = i < live.trainCount)));
+  onCommits();
+  function updateGhTrains(t) {
+    ghTrains.forEach((tr, i) => {
+      if (i >= live.trainCount) return;
+      const v = ((tr.off + (reduced ? 0 : t * tr.v)) % 1 + 1) % 1;
+      tr.cars.forEach((c, k) => {
+        const vc = ((v - k * 9.4 / ghLen) % 1 + 1) % 1;
+        const p = ghCurve.getPointAt(vc), a = ghCurve.getPointAt((vc + 0.002) % 1);
+        c.position.set(p.x, GH_Y + 1.7, p.z); c.lookAt(a.x, GH_Y + 1.7, a.z);
+      });
+    });
+  }
+
+  // ---- rain on the windscreen in the cab view, with wipers
+  const wsCan = document.querySelector('.cab-rain'), ws = wsCan.getContext('2d');
+  let wsDrops = [], wiper = -1.2, wiperDir = 1, wiperWait = 0;
+  const sizeWs = () => { wsCan.width = Math.round(innerWidth / 2); wsCan.height = Math.round(innerHeight / 2); };
+  sizeWs(); addEventListener('resize', sizeWs);
+  function drawWindscreen(dt, speedN) {
+    const wet = live.weather.rain;
+    if (!cabOn || !wet || reduced) { if (wsDrops.length) { wsDrops = []; ws.clearRect(0, 0, wsCan.width, wsCan.height); } return; }
+    const W = wsCan.width, H = wsCan.height;
+    const add = wet * 120 * dt * (1 + speedN);
+    for (let i = 0; i < add; i++) if (wsDrops.length < 460) wsDrops.push({ x: Math.random() * W, y: Math.random() * H * 0.9, r: 0.8 + Math.random() * 2.6, v: 0 });
+    wsDrops.forEach(d => { if (d.r > 2.5) { d.v += dt * 40; d.y += d.v * dt; } d.y += speedN * dt * 14 * d.r; });
+    if (wiperWait > 0) wiperWait -= dt;
+    else { wiper += wiperDir * dt * 2.2; if (wiper > 1.2) { wiper = 1.2; wiperDir = -1; } if (wiper < -1.2) { wiper = -1.2; wiperDir = 1; wiperWait = 1.3 - wet * 0.9; } }
+    const px = W / 2, py = H * 1.05, len = H;
+    wsDrops = wsDrops.filter(d => d.y < H && !(Math.hypot(d.x - px, d.y - py) < len && Math.abs(Math.atan2(d.x - px, py - d.y) - wiper) < 0.07));
+    ws.clearRect(0, 0, W, H);
+    wsDrops.forEach(d => {
+      ws.fillStyle = 'rgba(200,215,255,.28)'; ws.beginPath(); ws.arc(d.x, d.y, d.r, 0, 7); ws.fill();
+      ws.fillStyle = 'rgba(255,255,255,.55)'; ws.beginPath(); ws.arc(d.x - d.r * 0.3, d.y - d.r * 0.35, d.r * 0.35, 0, 7); ws.fill();
+    });
+    ws.save(); ws.translate(px, py); ws.rotate(wiper); ws.fillStyle = '#05060c'; ws.fillRect(-3, -len, 6, len); ws.fillRect(-5, -len, 10, len * 0.8); ws.restore();
+  }
+
   // ---- post-processing: bloom for the lights
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -706,18 +952,35 @@ function build() {
     pantos.forEach(pg => { pg.rotation.x = pantoDown * 1.2; });
     sparks.forEach(s => { if (pantoDown > 0.3) { s.material.opacity = 0; return; } s.material.opacity = speedN > 0.25 && rnd() < 0.18 + speedN * 0.3 ? 0.5 + rnd() * 0.5 : 0; s.scale.setScalar(0.6 + rnd() * 1.2); });
 
-    // sky: dusk at the start, deep night mid-line, dawn at the terminus
+    // sky: the visitor's own time of day, with their weather on top
     {
-      const k = (p / LAST) * 2, a = Math.min(1, Math.floor(k)), f = smooth(clamp(k - a, 0, 1));
-      const A = PHASES[a], B = PHASES[a + 1];
-      skyU.top.value.copy(A.top).lerp(B.top, f); skyU.mid.value.copy(A.mid).lerp(B.mid, f); skyU.low.value.copy(A.low).lerp(B.low, f);
-      scene.fog.color.copy(A.fog).lerp(B.fog, f);
-      sunLight.color.copy(A.sunC).lerp(B.sunC, f); sunLight.intensity = lerp(A.sunI, B.sunI, f);
-      sunMat.color.copy(A.disc).lerp(B.disc, f);
-      hemi.intensity = lerp(A.hemi, B.hemi, f);
-      towerMat.emissiveIntensity = lerp(A.win, B.win, f);
-      starMat.opacity = lerp(A.stars, B.stars, f);
+      const hr = hourNow();
+      let i = 0; while (i < TOD.length - 2 && hr >= TOD[i + 1][0]) i++;
+      const [h0, k0] = TOD[i], [h1, k1] = TOD[i + 1];
+      const f = smooth(clamp((hr - h0) / (h1 - h0), 0, 1));
+      const A = SKY[k0], B = SKY[k1], w = live.weather;
+      const light = lerp(LIGHT[k0], LIGHT[k1], f), cl = w.cloud * 0.75;
+      tmpC.copy(grayNight).lerp(grayDay, light);
+      skyU.top.value.copy(A.top).lerp(B.top, f).lerp(tmpC, cl);
+      skyU.mid.value.copy(A.mid).lerp(B.mid, f).lerp(tmpC, cl);
+      skyU.low.value.copy(A.low).lerp(B.low, f).lerp(tmpC, cl);
+      scene.fog.color.copy(A.fog).lerp(B.fog, f).lerp(tmpC, cl);
+      scene.fog.density = baseFog * (1 + w.cloud * 0.5 + w.fog * 2.2 + w.rain * 0.6);
+      sunLight.color.copy(A.sunC).lerp(B.sunC, f); sunLight.intensity = lerp(A.sunI, B.sunI, f) * (1 - w.cloud * 0.6);
+      sunMat.color.copy(A.disc).lerp(B.disc, f); sun.visible = w.cloud < 0.5;
       sun.position.y = lerp(A.sunY, B.sunY, f);
+      hemi.intensity = lerp(A.hemi, B.hemi, f) * (1 - w.cloud * 0.15);
+      towerMat.emissiveIntensity = lerp(A.win, B.win, f) + w.cloud * 0.25 * (1 - light);
+      towerMat.color.copy(towerNight).lerp(towerDay, light * (1 - w.cloud * 0.4));
+      ground.material.color.copy(groundNight).lerp(groundDay, light);
+      grid.material.opacity = 0.09 * (1 - light * 0.6);
+      starMat.opacity = lerp(A.stars, B.stars, f) * (1 - w.cloud);
+      if (w.storm && !reduced) {
+        if (t > nextBolt) { bolt = 1; nextBolt = t + 4 + rnd() * 7; thunder(); }
+        bolt = Math.max(0, bolt - dt * 4);
+        const fl = bolt * (0.6 + 0.4 * Math.sin(t * 60));
+        hemi.intensity += fl * 3; skyU.top.value.lerp(flashC, fl * 0.5); skyU.mid.value.lerp(flashC, fl * 0.6);
+      }
     }
 
     // camera: chase while moving, side view of the platform when stopped
@@ -792,6 +1055,9 @@ function build() {
       carMesh.instanceMatrix.needsUpdate = true;
     }
 
+    updateWeather(t, camera.position);
+    updateGhTrains(t);
+    drawWindscreen(dt, speedN);
     soundFrame(speedN);
     composer.render();
     requestAnimationFrame(frame);
