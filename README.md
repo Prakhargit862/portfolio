@@ -1,33 +1,30 @@
 # Prakhar Chauhan · Portfolio
 
-Personal portfolio for **Prakhar Chauhan**, Zoho CRM developer working on API integrations and automation.
+Personal portfolio for **Prakhar Chauhan**, software developer working on backend services, APIs and AI agents.
 
-The site is a small solar system. The sun is the FastAPI core; the planets are the systems Prakhar connects (Zoho CRM, Canvas LMS, Vapi voice, n8n, Email, SMS, Lead scoring), and comets carry real event types between them (`lead.updated`, `call.ended`, `token refresh`…). Hover or tap a planet to read what that integration does, or drag to turn the system.
+The page is one HTTP request. A live architecture diagram stays pinned beside the content, and as you scroll, a request travels through it hop by hop: DNS, load balancer, FastAPI services, queue and workers, the database, then the `200 OK` response back to you. The camera follows the request, a latency readout and waterfall fill in, and each hop opens a section:
 
-Further down:
+| Hop | Section |
+| --- | --- |
+| client | intro |
+| DNS | about, written as a DNS answer |
+| load balancer | highlights, as health checks |
+| FastAPI | experience, as service endpoints and deploy history |
+| queue + workers | projects, animated as running jobs |
+| database | skills, as a SQL console you can query |
+| response | contact, as a JSON response body |
 
-- **Mission log**: experience on a scroll-driven trajectory
-- **Probes**: the two side projects, animated as running pipelines
-- **Constellations**: skills drawn as a star map you can explore
-- **Signal**: contact
+Press **Send a request** to watch one full round trip.
 
 ## Stack
 
-Plain HTML, CSS and JavaScript with hand-written Canvas 2D and SVG. No framework, no build step, no dependencies.
-
-- `index.html`: content and structure
-- `styles.css`: layout, type and colour
-- `main.js`: star field, the solar system, probes and constellations (pauses off-screen and respects `prefers-reduced-motion`)
+Plain HTML, CSS and JavaScript with hand-written SVG and Canvas 2D. No framework, no build step, no dependencies. Respects `prefers-reduced-motion`.
 
 ## Run locally
 
 ```bash
 npx serve .
 ```
-
-## Deploy
-
-Hosted on Vercel as a static site.
 
 ## Contact
 
